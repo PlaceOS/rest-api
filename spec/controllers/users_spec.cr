@@ -106,6 +106,39 @@ module PlaceOS::Api
       end
     end
 
+    describe "GET /users/metadata/search" do
+      it "links to the next page with the metadata filter and page size" do
+        headers = Spec::Authentication.headers
+        marker = random_name
+        2.times do
+          user = Model::Generator.user.save!
+          metadata = Model::Generator.metadata(parent: user)
+          metadata.details = JSON.parse({marker: marker}.to_json)
+          metadata.save!
+        end
+
+        filter = %($.marker ? (@ == "#{marker}"))
+        path = File.join(Users.base_route, "metadata/search")
+        query = URI::Params{"filter" => filter, "limit" => "1"}
+        first_page = client.get(path: "#{path}?#{query}", headers: headers)
+        first_page.status_code.should eq 200
+        first_page.headers["X-Total-Count"].should eq "2"
+        Array(JSON::Any).from_json(first_page.body).size.should eq 1
+
+        next_url = first_page.headers["Link"][/<([^>]+)>; rel="next"/, 1]
+        target = URI.parse(next_url)
+        target.path.should eq path
+        target.query_params["filter"].should eq filter
+        target.query_params["limit"].should eq "1"
+        target.query_params["offset"].should eq "2"
+
+        next_page = client.get(path: next_url, headers: headers)
+        next_page.status_code.should eq 200
+        next_page.headers["Link"]?.should be_nil
+        Array(JSON::Any).from_json(next_page.body).size.should eq 1
+      end
+    end
+
     describe "CRUD operations", tags: "crud" do
       it "show" do
         model = Model::Generator.user.save!
