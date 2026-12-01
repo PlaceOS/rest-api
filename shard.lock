@@ -203,7 +203,7 @@ shards:
 
   placeos-core:
     git: https://github.com/placeos/core.git
-    version: 4.21.0+git.commit.f0d01783cf3b068a3ffdfc1b052a6fa9a0b281b9
+    version: 4.21.0+git.commit.3ae4131f7bde32500a66f442f68178b239407de4
 
   placeos-core-client: # Overridden
     git: https://github.com/placeos/core-client.git
@@ -215,7 +215,7 @@ shards:
 
   placeos-frontend-loader:
     git: https://github.com/placeos/frontend-loader.git
-    version: 2.7.1+git.commit.1210b80f67a0be5fddddf2291b1524b8511e9189
+    version: 2.7.1+git.commit.a5b1f8fb760b7f84245c3be7833eb76a06cf27ed
 
   placeos-log-backend:
     git: https://github.com/place-labs/log-backend.git
