@@ -1,11 +1,10 @@
 require "http/client"
+require "./image_payload"
 
 module PlaceOS::Api
   module CameraSnapshot
-    MAX_BYTES      = 5 * 1024 * 1024
-    PROXY_PATH     = %r{\A/proxy_[^/]+/https?/[^/]+(?:/.*)?\z}
-    JPEG_SIGNATURE = Bytes[0xff, 0xd8, 0xff]
-    PNG_SIGNATURE  = Bytes[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+    MAX_BYTES  = ImagePayload::MAX_BYTES
+    PROXY_PATH = %r{\A/proxy_[^/]+/https?/[^/]+(?:/.*)?\z}
 
     def self.fetch(url : String, authority_host : String, token : String) : {Bytes, String}
       uri = proxy_uri(url, authority_host)
@@ -29,7 +28,11 @@ module PlaceOS::Api
             raise Error::BadGateway.new("camera snapshot is larger than 5 MiB") if copied > MAX_BYTES
 
             bytes = buffer.to_slice
-            {bytes, mime_type(bytes)}
+            mime_type = ImagePayload.mime_type(bytes)
+            unless mime_type && mime_type.in?("image/jpeg", "image/png")
+              raise Error::BadGateway.new("camera proxy did not return a JPEG or PNG image")
+            end
+            {bytes, mime_type}
           else
             raise Error::BadGateway.new("camera proxy returned HTTP #{upstream.status_code}")
           end
@@ -53,13 +56,6 @@ module PlaceOS::Api
       uri
     rescue URI::Error | ArgumentError
       raise Error::BadGateway.new("camera feed must use this authority's HTTPS device proxy")
-    end
-
-    private def self.mime_type(bytes : Bytes) : String
-      return "image/jpeg" if bytes.size >= JPEG_SIGNATURE.size && bytes[0, JPEG_SIGNATURE.size] == JPEG_SIGNATURE
-      return "image/png" if bytes.size >= PNG_SIGNATURE.size && bytes[0, PNG_SIGNATURE.size] == PNG_SIGNATURE
-
-      raise Error::BadGateway.new("camera proxy did not return a JPEG or PNG image")
     end
   end
 end

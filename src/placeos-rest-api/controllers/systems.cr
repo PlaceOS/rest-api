@@ -1,4 +1,3 @@
-require "base64"
 require "placeos-core-client"
 require "placeos-driver/proxy/system"
 
@@ -405,25 +404,12 @@ module PlaceOS::Api
       end
     end
 
-    struct CameraImage
-      include JSON::Serializable
-
-      getter type : String = "image"
-
-      @[JSON::Field(key: "mimeType")]
-      getter mime_type : String
-      getter data : String
-
-      def initialize(@mime_type : String, @data : String)
-      end
-    end
-
     # Fetches a JPEG or PNG snapshot from the first camera feed with this exact name.
     @[AC::Route::GET("/:sys_id/camera/:name")]
     def camera(
       @[AC::Param::Info(description: "the exact camera feed name from the system's camera_feeds. Use %20 or + for a space and %2B for a literal plus.", example: "Front")]
       name : String,
-    ) : CameraImage?
+    ) : ImagePayload?
       if user_token.guest_scope? && !user_token.user.roles.includes?(current_control_system.id)
         raise Error::Forbidden.new
       end
@@ -439,18 +425,7 @@ module PlaceOS::Api
 
       authority = current_authority.not_nil!
       bytes, mime_type = CameraSnapshot.fetch(feed.url, authority.domain, token)
-      response.headers["Cache-Control"] = "no-store"
-
-      if mcp_context
-        # MCP turns an image response into a native image content block.
-        response.content_type = mime_type
-        response.content_length = bytes.size
-        @__render_called__ = true
-        response.write(bytes) unless @__head_request__
-        return
-      end
-
-      CameraImage.new(mime_type, Base64.strict_encode(bytes))
+      respond_with_image(bytes, mime_type)
     end
 
     # Updates a control system

@@ -13,6 +13,8 @@ module PlaceOS::Api
 
     base "/api/engine/v2/uploads"
 
+    before_action :can_read, only: [:fetch_image]
+
     @[AC::Route::Filter(:before_action)]
     def check_authority
       unless @authority = current_authority
@@ -21,7 +23,7 @@ module PlaceOS::Api
       end
     end
 
-    @[AC::Route::Filter(:before_action, only: [:get_link, :download_proxy_file_contents, :download_simple_route, :edit, :update, :finished, :destroy])]
+    @[AC::Route::Filter(:before_action, only: [:get_link, :download_proxy_file_contents, :download_simple_route, :fetch_image, :edit, :update, :finished, :destroy])]
     def get_upload(
       @[AC::Param::Info(description: "upload id of the upload", example: "uploads-XXX")]
       id : String,
@@ -360,6 +362,43 @@ module PlaceOS::Api
           response.print upstream_response.body
         end
       end
+    end
+
+    # Fetches a JPEG, PNG, GIF or WebP by upload ID, up to 5 MiB, for image inspection.
+    # Uses the caller's upload access and returns the image directly to MCP clients.
+    @[AC::MCP(hide: false, behaviour: :read_only)]
+    @[AC::Route::GET("/:id/image")]
+    def fetch_image : ImagePayload?
+      # Global storage can hold uploads from several authorities.
+      upload_authority_id = storage.authority_id || current_upload.user.try(&.authority_id)
+      raise Error::NotFound.new("upload not found") unless upload_authority_id == authority.id
+
+      bytes = read_image_bytes(generate_temp_url)
+      mime_type = ImagePayload.mime_type(bytes)
+      raise Error::NotAcceptable.new("upload must be a JPEG, PNG, GIF or WebP image") unless mime_type
+
+      respond_with_image(bytes, mime_type)
+    end
+
+    private def read_image_bytes(url : String) : Bytes
+      uri = URI.parse(url)
+      HTTP::Client.new(uri) do |client|
+        client.connect_timeout = 5.seconds
+        client.read_timeout = 10.seconds
+        client.get(uri.request_target) do |upstream|
+          raise Error::NotFound.new("uploaded file not found in storage") if upstream.status.not_found?
+          raise Error::BadGateway.new("storage returned HTTP #{upstream.status_code}") unless upstream.success?
+
+          buffer = IO::Memory.new
+          copied = IO.copy(upstream.body_io, buffer, ImagePayload::MAX_BYTES + 1)
+          raise Error::NotAcceptable.new("uploaded image is larger than 5 MiB") if copied > ImagePayload::MAX_BYTES
+          buffer.to_slice
+        end
+      end
+    rescue IO::TimeoutError
+      raise Error::GatewayTimeout.new("storage did not respond in time")
+    rescue IO::Error | OpenSSL::Error | URI::Error | ArgumentError
+      raise Error::BadGateway.new("storage unavailable")
     end
 
     # skip authentication for the lookup

@@ -108,7 +108,7 @@ module PlaceOS::Api
       details["inputSchema"]["required"].as_a.map(&.as_s).to_set.should eq Set{"id", "driver", "commit"}
     end
 
-    it "lists the API resources as toolboxes, excluding the unsuitable controllers" do
+    it "lists the API resources as toolboxes, excluding the unsuitable controllers", tags: "upload_image" do
       _, credentials = Spec::Authentication.authentication
       headers = open_session.call(credentials)
 
@@ -116,9 +116,10 @@ module PlaceOS::Api
       toolboxes.should contain "systems"
       toolboxes.should contain "zones"
       toolboxes.should contain "api_keys"
+      toolboxes.should contain "uploads"
       description = ActionController::MCPServer.description
       controllers = description.toolboxes.map(&.controller)
-      {Root, MQTT, PushNotifications, Webhook, TenantConsent, UrlProxy, PublicEvents, Uploads, Signage,
+      {Root, MQTT, PushNotifications, Webhook, TenantConsent, UrlProxy, PublicEvents, Signage,
        Flux, WebRTC, ChatGPT, ChatGPT::Plugin, BuildMonitor, SignageAI}.each do |hidden|
         controllers.should_not contain hidden.name
       end
@@ -170,6 +171,36 @@ module PlaceOS::Api
       upstream.calls.should eq 1
     ensure
       system.try &.destroy
+    end
+
+    it "exposes only the upload image tool and returns a native MCP image block", tags: "upload_image" do
+      user, credentials = Spec::Authentication.authentication(sys_admin: false, support: false)
+      headers = open_session.call(credentials)
+      storage = Model::Generator.storage(bucket: "mcp-upload-image-#{random_name}", authority_id: user.authority_id).save!
+      upload = Model::Generator.upload(uploader: user, storage_id: storage.id, object_key: "snapshot.jpg", permissions: Model::Upload::Permissions::None).save!
+      jpeg = HttpMocks::TINY_JPEG
+      upstream = WebMock.stub(:get, /amazonaws\.com/).to_return do |request|
+        request.headers["Authorization"]?.should be_nil
+        request.query_params["X-Amz-Signature"]?.should_not be_nil
+        HTTP::Client::Response.new(200, body_io: IO::Memory.new(Base64.decode(jpeg)))
+      end
+
+      uploads = call_tool.call(headers, "open_toolbox", {"name" => JSON::Any.new("uploads")})
+      tools = uploads["structuredContent"]["tools"].as_a
+      tools.map(&.["name"].as_s).should eq ["uploads_fetch_image"]
+      tool = tools.first
+      tool["proxy"].as_s.should eq "call_read_only"
+      tool["inputSchema"]["required"].as_a.map(&.as_s).should eq ["id"]
+
+      result = call_tool.call(headers, "call_read_only", {
+        "name"      => JSON::Any.new("uploads_fetch_image"),
+        "arguments" => JSON::Any.new({"id" => JSON::Any.new(upload.id.as(String))}),
+      })
+
+      result["isError"].should be_false
+      result["content"].as_a.should contain JSON.parse({type: "image", mimeType: "image/jpeg", data: jpeg}.to_json)
+      result["structuredContent"]["body"]?.should be_nil
+      upstream.calls.should eq 1
     end
 
     it "challenges clients whose token stops working mid-session" do
