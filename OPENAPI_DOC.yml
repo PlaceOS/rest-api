@@ -14228,6 +14228,114 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+  /api/engine/v2/systems/{sys_id}/camera/{name}:
+    summary: Systems are typically rooms or spaces, they can represent digital signage
+      endpoints and are a collection of modules (devices) placed in zones
+    get:
+      summary: Fetches a JPEG or PNG snapshot from the first camera feed with this
+        exact name.
+      tags:
+      - Systems
+      operationId: PlaceOS::Api::Systems_camera
+      parameters:
+      - name: sys_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: name
+        in: path
+        description: the exact camera feed name from the system's camera_feeds. Use
+          %20 or + for a space and %2B for a literal plus.
+        example: Front
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/-oPlaceOS.Api.Systems.CameraImage-pNil-c'
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "504":
+          description: Gateway Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "406":
+          description: Not Acceptable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+        "408":
+          description: Request Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "415":
+          description: Unsupported Media Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
   /api/engine/v2/systems/{sys_id}/zones:
     summary: Systems are typically rooms or spaces, they can represent digital signage
       endpoints and are a collection of modules (devices) placed in zones
@@ -46585,6 +46693,12 @@ components:
           anyOf:
           - type: "null"
           - type: string
+        camera_feeds:
+          anyOf:
+          - type: "null"
+          - type: array
+            items:
+              $ref: '#/components/schemas/PlaceOS.Model.ControlSystem.CameraFeed'
         camera_snapshot_urls:
           anyOf:
           - type: "null"
@@ -46891,6 +47005,19 @@ components:
       - editors
       - updated_at
       - created_at
+    PlaceOS.Api.Systems.CameraImage:
+      type: object
+      properties:
+        type:
+          type: string
+        mimeType:
+          type: string
+        data:
+          type: string
+      required:
+      - type
+      - mimeType
+      - data
     PlaceOS.Api.Systems.FunctionDetails:
       type: object
       properties:
@@ -50491,6 +50618,16 @@ components:
       required:
       - name
       - zone_data
+    PlaceOS.Model.ControlSystem.CameraFeed:
+      type: object
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+      required:
+      - name
+      - url
     PlaceOS.Api.Llm.ProviderCapabilities:
       type: object
       properties:
@@ -51158,6 +51295,10 @@ components:
         type: string
     Bool:
       type: boolean
+    -oPlaceOS.Api.Systems.CameraImage-pNil-c:
+      anyOf:
+      - $ref: '#/components/schemas/PlaceOS.Api.Systems.CameraImage'
+      - type: "null"
     Hash-oString-nPlaceOS.Model.Metadata.Interface-c:
       type: object
       additionalProperties:

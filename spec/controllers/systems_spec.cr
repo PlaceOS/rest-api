@@ -113,6 +113,111 @@ module PlaceOS::Api
 
     Spec.test_404(Systems.base_route, model_name: Model::ControlSystem.table_name)
 
+    describe "camera feeds", tags: "camera_feeds" do
+      it "returns named feeds and legacy URL strings on system reads" do
+        headers = Spec::Authentication.headers
+        front = "https://camera.example/front"
+        rear = "https://camera.example/rear"
+        feeds = [{name: "Front", url: front}, {name: "Rear", url: rear}, {name: "Entrance", url: front}]
+        system = Model::Generator.control_system
+        system.camera_feeds = feeds.map { |feed| Model::ControlSystem::CameraFeed.new(name: feed[:name], url: feed[:url]) }
+        system.save!
+        path = "#{Systems.base_route}#{system.id}"
+
+        [path, "#{path}?complete=true"].each do |request_path|
+          response = client.get(request_path, headers: headers)
+          response.status_code.should eq 200
+          rendered = JSON.parse(response.body)
+          rendered["camera_feeds"].should eq JSON.parse(feeds.to_json)
+          rendered["camera_snapshot_urls"].as_a.map(&.as_s).should eq [front, rear, front]
+        end
+      end
+
+      it "returns both camera fields as empty arrays for a system without feeds" do
+        system = Model::Generator.control_system.save!
+        response = client.get("#{Systems.base_route}#{system.id}", headers: Spec::Authentication.headers)
+        response.status_code.should eq 200
+        rendered = JSON.parse(response.body)
+        rendered["camera_feeds"].as_a.should be_empty
+        rendered["camera_snapshot_urls"].as_a.should be_empty
+      end
+
+      it "creates a system from legacy snapshot URLs and returns both fields" do
+        headers = Spec::Authentication.headers
+        urls = ["https://camera.example/front", "https://camera.example/rear", "https://camera.example/front"]
+        feeds = urls.map { |url| {name: "", url: url} }
+
+        created = client.post(Systems.base_route, body: {name: random_name, camera_snapshot_urls: urls}.to_json, headers: headers)
+        created.status_code.should eq 201
+        system = JSON.parse(created.body)
+        system["camera_feeds"].should eq JSON.parse(feeds.to_json)
+        system["camera_snapshot_urls"].should eq JSON.parse(urls.to_json)
+
+        shown = client.get("#{Systems.base_route}#{system["id"].as_s}", headers: headers)
+        shown.status_code.should eq 200
+        JSON.parse(shown.body)["camera_feeds"].should eq system["camera_feeds"]
+        JSON.parse(shown.body)["camera_snapshot_urls"].should eq system["camera_snapshot_urls"]
+
+        listed = client.get(Systems.base_route, headers: headers)
+        listed.status_code.should eq 200
+        listed_system = JSON.parse(listed.body).as_a.find! { |item| item["id"] == system["id"] }
+        listed_system["camera_feeds"].should eq system["camera_feeds"]
+        listed_system["camera_snapshot_urls"].should eq system["camera_snapshot_urls"]
+      end
+
+      it "preserves feed names for retained URLs on legacy updates" do
+        headers = Spec::Authentication.headers
+        front = "https://camera.example/front"
+        rear = "https://camera.example/rear"
+        cs = Model::Generator.control_system
+        cs.camera_feeds = [
+          Model::ControlSystem::CameraFeed.new(name: "Front", url: front),
+          Model::ControlSystem::CameraFeed.new(name: "Entrance", url: front),
+        ]
+        cs.save!
+        path = "#{Systems.base_route}#{cs.id}"
+
+        urls = [front, rear, front]
+        updated = client.patch("#{path}?version=#{cs.version}", body: {camera_snapshot_urls: urls}.to_json, headers: headers)
+        updated.status_code.should eq 200
+        system = JSON.parse(updated.body)
+        system["camera_snapshot_urls"].should eq JSON.parse(urls.to_json)
+        system["camera_feeds"].should eq JSON.parse([{name: "Front", url: front}, {name: "", url: rear}, {name: "Entrance", url: front}].to_json)
+        cs.reload!
+        cs.camera_feeds.map(&.name).should eq ["Front", "", "Entrance"]
+
+        cleared = client.patch("#{path}?version=#{cs.version}", body: {camera_snapshot_urls: [] of String}.to_json, headers: headers)
+        cleared.status_code.should eq 200
+        JSON.parse(cleared.body)["camera_feeds"].as_a.should be_empty
+        JSON.parse(cleared.body)["camera_snapshot_urls"].as_a.should be_empty
+      end
+
+      it "uses camera_feeds when the request also supplies legacy URLs" do
+        headers = Spec::Authentication.headers
+        cs = Model::Generator.control_system.save!
+        path = "#{Systems.base_route}#{cs.id}"
+        feeds = [{name: "Front", url: "https://camera.example/front"}]
+
+        updated = client.patch(
+          "#{path}?version=#{cs.version}",
+          body: {camera_feeds: feeds, camera_snapshot_urls: ["https://camera.example/outdated"]}.to_json,
+          headers: headers,
+        )
+        updated.status_code.should eq 200
+        JSON.parse(updated.body)["camera_feeds"].should eq JSON.parse(feeds.to_json)
+        JSON.parse(updated.body)["camera_snapshot_urls"].should eq JSON.parse(feeds.map(&.[:url]).to_json)
+
+        cleared = client.patch(
+          "#{path}?version=#{cs.reload!.version}",
+          body: {camera_feeds: [] of Model::ControlSystem::CameraFeed, camera_snapshot_urls: ["https://camera.example/outdated"]}.to_json,
+          headers: headers,
+        )
+        cleared.status_code.should eq 200
+        JSON.parse(cleared.body)["camera_feeds"].as_a.should be_empty
+        JSON.parse(cleared.body)["camera_snapshot_urls"].as_a.should be_empty
+      end
+    end
+
     describe "index", tags: "search" do
       Spec.test_base_index(klass: Model::ControlSystem, controller_klass: Systems)
 

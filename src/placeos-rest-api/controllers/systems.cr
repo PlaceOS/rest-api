@@ -1,3 +1,4 @@
+require "base64"
 require "placeos-core-client"
 require "placeos-driver/proxy/system"
 
@@ -22,7 +23,7 @@ module PlaceOS::Api
     generate_scope_check "control"
 
     # Allow unscoped access to details of a single `ControlSystem`
-    before_action :can_read_guest, only: [:show, :sys_zones]
+    before_action :can_read_guest, only: [:show, :sys_zones, :camera]
 
     before_action :can_read, only: [:index, :find_by_email]
     before_action :can_write, only: [:create, :update, :destroy, :remove_module, :start, :stop]
@@ -32,7 +33,7 @@ module PlaceOS::Api
 
     ###############################################################################################
 
-    @[AC::Route::Filter(:before_action, only: [:show, :update, :destroy, :sys_zones, :settings, :add_module, :remove_module, :start, :stop])]
+    @[AC::Route::Filter(:before_action, only: [:show, :update, :destroy, :sys_zones, :settings, :add_module, :remove_module, :start, :stop, :camera])]
     def find_current_control_system(
       sys_id : String,
     )
@@ -58,6 +59,15 @@ module PlaceOS::Api
       if email = control_system.email
         control_system.email = ::PlaceOS::Model::Email.new(email.to_s)
       end
+
+      if !control_system.camera_feeds_assigned? && control_system.legacy_camera_snapshot_urls_assigned?
+        existing_feeds = @current_control_system.try { |system| system.camera_feeds.group_by(&.url) }
+        urls = control_system.legacy_camera_snapshot_urls || [] of String
+        control_system.camera_feeds = urls.map do |url|
+          existing_feeds.try(&.[url]?).try(&.shift?) || ::PlaceOS::Model::ControlSystem::CameraFeed.new(name: "", url: url)
+        end
+      end
+      control_system.legacy_camera_snapshot_urls = nil
       @control_system_update = control_system
     end
 
@@ -69,7 +79,7 @@ module PlaceOS::Api
     before_action :check_admin, except: [
       :index, :show, :find_by_email, :control, :execute, :types,
       :destroy, :update, :create, :add_module, :remove_module,
-      :state, :state_lookup, :functions, :start, :stop,
+      :state, :state_lookup, :functions, :start, :stop, :camera,
     ]
 
     @[AC::Route::Filter(:before_action, only: [:destroy, :add_module, :remove_module])]
@@ -179,6 +189,11 @@ module PlaceOS::Api
 
     # extend the ControlSystem model to handle our return values
     class ::PlaceOS::Model::ControlSystem
+      protected def on_to_json(json : JSON::Builder)
+        super
+        json.field "camera_snapshot_urls", camera_feeds.map(&.url)
+      end
+
       @[JSON::Field(key: "zone_data")]
       property zone_data_details : Array(::PlaceOS::Model::Zone)? = nil
 
@@ -388,6 +403,54 @@ module PlaceOS::Api
       else
         current_control_system
       end
+    end
+
+    struct CameraImage
+      include JSON::Serializable
+
+      getter type : String = "image"
+
+      @[JSON::Field(key: "mimeType")]
+      getter mime_type : String
+      getter data : String
+
+      def initialize(@mime_type : String, @data : String)
+      end
+    end
+
+    # Fetches a JPEG or PNG snapshot from the first camera feed with this exact name.
+    @[AC::Route::GET("/:sys_id/camera/:name")]
+    def camera(
+      @[AC::Param::Info(description: "the exact camera feed name from the system's camera_feeds. Use %20 or + for a space and %2B for a literal plus.", example: "Front")]
+      name : String,
+    ) : CameraImage?
+      if user_token.guest_scope? && !user_token.user.roles.includes?(current_control_system.id)
+        raise Error::Forbidden.new
+      end
+
+      token = acquire_token unless api_key
+      raise Error::Unauthorized.new("a Bearer JWT is required for camera snapshots") unless token
+
+      # Decode the raw segment when it contains a form-encoded space so %2B stays literal.
+      encoded_name = request.path.rstrip('/').rpartition('/').last
+      name = URI.decode_www_form(encoded_name) if encoded_name.includes?('+')
+      feed = current_control_system.camera_feeds.find(&.name.==(name))
+      raise Error::NotFound.new("camera feed not found") unless feed
+
+      authority = current_authority.not_nil!
+      bytes, mime_type = CameraSnapshot.fetch(feed.url, authority.domain, token)
+      response.headers["Cache-Control"] = "no-store"
+
+      if mcp_context
+        # MCP turns an image response into a native image content block.
+        response.content_type = mime_type
+        response.content_length = bytes.size
+        @__render_called__ = true
+        response.write(bytes) unless @__head_request__
+        return
+      end
+
+      CameraImage.new(mime_type, Base64.strict_encode(bytes))
     end
 
     # Updates a control system

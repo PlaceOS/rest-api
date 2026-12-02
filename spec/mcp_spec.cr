@@ -142,6 +142,36 @@ module PlaceOS::Api
       zone.try &.destroy
     end
 
+    it "returns the camera snapshot as native MCP image content", tags: "camera_snapshot" do
+      headers = open_session.call(Spec::Authentication.headers)
+      proxy_url = "https://localhost/proxy_camera/http/10.0.0.8/snapshot"
+      system = Model::Generator.control_system
+      system.camera_feeds = [Model::ControlSystem::CameraFeed.new(name: "Lobby + East", url: proxy_url)]
+      system.save!
+      jpeg = HttpMocks::TINY_JPEG
+      upstream = WebMock.stub(:get, proxy_url).to_return do |request|
+        request.headers["Authorization"].should eq headers["Authorization"]
+        HTTP::Client::Response.new(200, body_io: IO::Memory.new(Base64.decode(jpeg)))
+      end
+
+      systems = call_tool.call(headers, "open_toolbox", {"name" => JSON::Any.new("systems")})
+      camera = systems["structuredContent"]["tools"].as_a.find! { |tool| tool["name"].as_s == "systems_camera" }
+      camera["proxy"].as_s.should eq "call_read_only"
+      result = call_tool.call(headers, "call_read_only", {
+        "name"      => JSON::Any.new("systems_camera"),
+        "arguments" => JSON::Any.new({
+          "sys_id" => JSON::Any.new(system.id.as(String)),
+          "name"   => JSON::Any.new("Lobby + East"),
+        }),
+      })
+
+      result["isError"].should be_false
+      result["content"].as_a.should contain JSON.parse({type: "image", mimeType: "image/jpeg", data: jpeg}.to_json)
+      upstream.calls.should eq 1
+    ensure
+      system.try &.destroy
+    end
+
     it "challenges clients whose token stops working mid-session" do
       _, credentials = Spec::Authentication.authentication
       headers = open_session.call(credentials)
