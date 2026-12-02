@@ -58,6 +58,15 @@ module PlaceOS::Api
       if email = control_system.email
         control_system.email = ::PlaceOS::Model::Email.new(email.to_s)
       end
+
+      if !control_system.camera_feeds_assigned? && control_system.legacy_camera_snapshot_urls_assigned?
+        existing_feeds = @current_control_system.try { |system| system.camera_feeds.group_by(&.url) }
+        urls = control_system.legacy_camera_snapshot_urls || [] of String
+        control_system.camera_feeds = urls.map do |url|
+          existing_feeds.try(&.[url]?).try(&.shift?) || ::PlaceOS::Model::ControlSystem::CameraFeed.new(name: "", url: url)
+        end
+      end
+      control_system.legacy_camera_snapshot_urls = nil
       @control_system_update = control_system
     end
 
@@ -179,6 +188,11 @@ module PlaceOS::Api
 
     # extend the ControlSystem model to handle our return values
     class ::PlaceOS::Model::ControlSystem
+      protected def on_to_json(json : JSON::Builder)
+        super
+        json.field "camera_snapshot_urls", camera_feeds.map(&.url)
+      end
+
       @[JSON::Field(key: "zone_data")]
       property zone_data_details : Array(::PlaceOS::Model::Zone)? = nil
 

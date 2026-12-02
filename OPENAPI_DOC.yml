@@ -46585,6 +46585,12 @@ components:
           anyOf:
           - type: "null"
           - type: string
+        camera_feeds:
+          anyOf:
+          - type: "null"
+          - type: array
+            items:
+              $ref: '#/components/schemas/PlaceOS.Model.ControlSystem.CameraFeed'
         camera_snapshot_urls:
           anyOf:
           - type: "null"
@@ -50491,6 +50497,16 @@ components:
       required:
       - name
       - zone_data
+    PlaceOS.Model.ControlSystem.CameraFeed:
+      type: object
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+      required:
+      - name
+      - url
     PlaceOS.Api.Llm.ProviderCapabilities:
       type: object
       properties:
