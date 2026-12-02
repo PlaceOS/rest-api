@@ -77,6 +77,8 @@ module PlaceOS::Api::MCP
     * this service: https://github.com/PlaceOS/rest-api
     * user interfaces: https://github.com/PlaceOS/user-interfaces
     * database models: https://github.com/PlaceOS/models
+
+    Image URLs with upload ids can be viewed via the uploads toolbox.
     TEXT
 
   # tokens are issued by auth.cr on the same host, its issuer is scheme + host
