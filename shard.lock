@@ -71,7 +71,7 @@ shards:
 
   dns:
     git: https://github.com/spider-gazelle/dns.git
-    version: 1.9.2
+    version: 1.9.3
 
   dtls:
     git: https://github.com/spider-gazelle/crystal-dtls.git
@@ -203,7 +203,7 @@ shards:
 
   placeos-core:
     git: https://github.com/placeos/core.git
-    version: 4.21.0+git.commit.37835b0e54d8c3d8aa9bfd7880d85ef8dc397c12
+    version: 4.21.0+git.commit.84174206b1e07c49cdade9f2107847dacab786ad
 
   placeos-core-client: # Overridden
     git: https://github.com/placeos/core-client.git
