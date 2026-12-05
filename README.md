@@ -83,11 +83,10 @@ resolve organisations from its domain.
 Before enabling enforcement, reconcile null organisation owners and legacy
 cross-organisation zone trees, system/module references and domain-owned
 references. Review those records rather than granting blanket access; invalid
-references fail closed, including destructive cascades. Keep the models tenancy
-branch dependency until PlaceOS/models#332 is released, then update the pin to
-that release. Enable enforcement on a test cluster and run the unchanged home
-request, partner selector, delegated-permission and socket regression checks
-before production rollout.
+references fail closed, including destructive cascades. Runtime dependencies and
+spec migrations are pinned to the Models v9.126.0 release. Enable enforcement on
+a test cluster and run the unchanged home request, partner selector,
+delegated-permission and socket regression checks before production rollout.
 
 Zone-wide execution authorises Operate on the addressed zone and intersects
 OAuth/API-key write scopes. It validates target ownership and runtime aliases
