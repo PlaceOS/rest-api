@@ -9,10 +9,13 @@ module PlaceOS::Api
     fixture = nil.as(Spec::Tenancy::Fixture?)
     build = -> { fixture = Spec::Tenancy.build }
     global_storages = [] of String
+    created_uploads = [] of String
 
     before_each { Utils::Tenancy.enforce = true }
     after_each do
       Utils::Tenancy.enforce = false
+      Model::Upload.where(id: created_uploads).delete_all unless created_uploads.empty?
+      created_uploads.clear
       unless global_storages.empty?
         Model::Upload.where(storage_id: global_storages).delete_all
         Model::Storage.where(id: global_storages).delete_all
@@ -195,20 +198,27 @@ module PlaceOS::Api
 
     it "records immutable upload authority on shared storage and never resumes another selected organisation's upload" do
       f = build.call.not_nil!
-      storage = Model::Generator.storage.save!
+      storage = Model::Generator.storage(bucket: "shared-upload-#{random_name}").save!
       global_storages << storage.id.as(String)
+      expected_storage = Model::Storage.storage_or_default(f.acadian.authority.id)
+      expected_storage.authority_id.should be_nil
       payload = {file_name: "shared-#{random_name}.png", file_size: 50, file_id: "checksum", file_mime: "image/png"}.to_json
       first = client.post("#{Uploads.base_route}?organisation_id=#{f.acadian.organisation.id}",
         headers: Spec::Tenancy.headers(f.ntt_staff.admin), body: payload)
       first.status_code.should eq 200
       first_id = JSON.parse(first.body)["upload_id"].as_s
+      created_uploads << first_id
       upload = Model::Upload.find!(first_id)
+      upload.storage_id.should eq expected_storage.id
       upload.object_options["authority_id"]?.try(&.as_s).should eq f.acadian.authority.id
       upload.object_key.should start_with("/#{f.acadian.authority.domain}/")
       second = client.post("#{Uploads.base_route}?organisation_id=#{f.ntt_staff.organisation.id}",
         headers: Spec::Tenancy.headers(f.ntt_staff.admin), body: payload)
       second.status_code.should eq 200
-      JSON.parse(second.body)["upload_id"].as_s.should_not eq first_id
+      second_id = JSON.parse(second.body)["upload_id"].as_s
+      created_uploads << second_id
+      second_id.should_not eq first_id
+      Model::Upload.find!(second_id).storage_id.should eq expected_storage.id
     end
 
     it "does not let a read-only upload OAuth scope sign a new upload" do

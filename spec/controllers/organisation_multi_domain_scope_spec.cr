@@ -229,7 +229,7 @@ module PlaceOS::Api
 
     it "scopes shared-storage uploads by their recorded target authority across selected domains" do
       f, other = build.call
-      storage = Model::Generator.storage.save!
+      storage = Model::Generator.storage(bucket: "selected-uploads-#{random_name}").save!
       global_storages << storage.id.as(String)
       first = Model::Generator.upload(f.acadian.admin, storage.id).tap { |row| row.object_options["authority_id"] = JSON::Any.new(f.acadian.authority.id.as(String)) }.save!
       second_upload = Model::Generator.upload(f.acadian.admin, storage.id).tap { |row| row.object_options["authority_id"] = JSON::Any.new(other.id.as(String)) }.save!
