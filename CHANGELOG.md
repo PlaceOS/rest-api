@@ -2,6 +2,7 @@
 
 ### Feat
 
+- enforce tenancy and reconcile ownership
 - **uploads**: expose images to MCP clients
 - **systems**: expose camera feeds and authenticated snapshots
 - **signage**: support child group content and tag changes
