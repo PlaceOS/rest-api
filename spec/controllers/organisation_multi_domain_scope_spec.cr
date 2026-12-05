@@ -198,6 +198,35 @@ module PlaceOS::Api
       (Spec::Tenancy.ids(first_page.body) + Spec::Tenancy.ids(second_page.body)).sort.should eq [first.id.as(String), second_upload.id.as(String)].sort
     end
 
+    it "fetches selected upload images by their recorded domain instead of the uploader's domain" do
+      f, other = build.call
+      storage = Model::Generator.storage(bucket: "selected-image-#{random_name}").save!
+      global_storages << storage.id.as(String)
+      target = Model::Generator.upload(f.ntt_staff.admin, storage.id, file_name: "selected.png", permissions: Model::Upload::Permissions::None).tap do |upload|
+        upload.object_options["authority_id"] = JSON::Any.new(other.id.as(String))
+      end.save!
+      foreign = Model::Generator.upload(f.ntt_staff.admin, storage.id, file_name: "foreign.png", permissions: Model::Upload::Permissions::None).tap do |upload|
+        upload.object_options["authority_id"] = JSON::Any.new(f.ucla.authority.id.as(String))
+      end.save!
+      target.reload!.object_options["authority_id"].as_s.should eq other.id
+      target.uploaded_by.should eq f.ntt_staff.admin.id
+      upstream = WebMock.stub(:get, /amazonaws\.com/).to_return do |request|
+        request.headers["Authorization"]?.should be_nil
+        HTTP::Client::Response.new(200, body_io: IO::Memory.new(Base64.decode(HttpMocks::TINY_JPEG)))
+      end
+      headers = Spec::Tenancy.headers(f.ntt_staff.admin)
+      suffix = "?organisation_id=#{f.acadian.organisation.id}"
+      result = client.get("#{Uploads.base_route}/#{target.id}/image#{suffix}", headers: headers)
+      result.status_code.should eq 200
+      JSON.parse(result.body).should eq JSON.parse({type: "image", mimeType: "image/jpeg", data: HttpMocks::TINY_JPEG}.to_json)
+      upstream.calls.should eq 1
+
+      client.get("#{Uploads.base_route}/#{target.id}/image#{suffix}&authority_id=#{f.acadian.authority.id}", headers: headers).status_code.should eq 404
+      client.get("#{Uploads.base_route}/#{foreign.id}/image#{suffix}", headers: headers).status_code.should eq 404
+      client.get("#{Uploads.base_route}/#{target.id}/image", headers: headers).status_code.should eq 404
+      upstream.calls.should eq 1
+    end
+
     it "scopes shared-storage uploads by their recorded target authority across selected domains" do
       f, other = build.call
       storage = Model::Generator.storage.save!

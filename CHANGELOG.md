@@ -2,6 +2,8 @@
 
 ### Feat
 
+- **uploads**: expose images to MCP clients
+- **systems**: expose camera feeds and authenticated snapshots
 - **signage**: support child group content and tag changes
 - **websocket**: add support for binding to interfaces
 - **mcp**: describe the server for its MCP Server Card

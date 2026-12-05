@@ -222,6 +222,34 @@ module PlaceOS::Api
       result.status_code.should eq 403
     end
 
+    it "checks selected camera ownership before forwarding the login-domain bearer" do
+      f = build.call.not_nil!
+      proxy_url = "https://#{f.ntt_staff.authority.domain}/proxy_camera/http/10.0.0.8/snapshot"
+      [f.acadian.system, f.ucla.system].each do |system|
+        system.camera_feeds = [Model::ControlSystem::CameraFeed.new(name: "Front", url: proxy_url)]
+        system.save!
+      end
+      headers = Spec::Tenancy.headers(f.ntt_staff.admin)
+      upstream = WebMock.stub(:get, proxy_url).to_return do |request|
+        request.headers["Authorization"].should eq headers["Authorization"]
+        HTTP::Client::Response.new(200, body_io: IO::Memory.new(Base64.decode(HttpMocks::TINY_JPEG)))
+      end
+      suffix = "?organisation_id=#{f.acadian.organisation.id}"
+      own = client.get("#{Systems.base_route}#{f.acadian.system.id}/camera/Front#{suffix}", headers: headers)
+      own.status_code.should eq 200
+      JSON.parse(own.body)["mimeType"].as_s.should eq "image/jpeg"
+      upstream.calls.should eq 1
+      client.get("#{Systems.base_route}#{f.ucla.system.id}/camera/Front#{suffix}", headers: headers).status_code.should eq 404
+      upstream.calls.should eq 1
+
+      other_origin = "https://#{f.acadian.authority.domain}/proxy_camera/http/10.0.0.8/snapshot"
+      foreign_proxy = WebMock.stub(:get, other_origin)
+      f.acadian.system.camera_feeds = [Model::ControlSystem::CameraFeed.new(name: "Front", url: other_origin)]
+      f.acadian.system.save!
+      client.get("#{Systems.base_route}#{f.acadian.system.id}/camera/Front#{suffix}", headers: headers).status_code.should eq 502
+      foreign_proxy.calls.should eq 0
+    end
+
     it "does not send a brand-logo upload from another organisation to the image vendor" do
       f = build.call.not_nil!
       storage = Model::Generator.storage(authority_id: f.acadian.authority.id).save!

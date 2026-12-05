@@ -465,15 +465,33 @@ module PlaceOS::Api
           end
         end
 
-        result = client.get(
-          path: File.join(Metadata.base_route, metadata.parent_id.as(String), "history"),
-          headers: Spec::Authentication.headers,
-        )
+        path = File.join(Metadata.base_route, metadata.parent_id.as(String), "history")
+        headers = Spec::Authentication.headers
+        result = client.get(path: path, headers: headers)
 
         result.status_code.should eq 200
         history = Hash(String, Array(Model::Metadata::Interface)).from_json(result.body)
         history.has_key?(name).should be_true
         history[name].map(&.details.as_h["test"]).should eq [3, 2, 1, 0]
+
+        query = URI::Params{"name" => name, "limit" => "2"}
+        first_page = client.get(path: "#{path}?#{query}", headers: headers)
+        first_page.status_code.should eq 200
+        history = Hash(String, Array(Model::Metadata::Interface)).from_json(first_page.body)
+        history[name].map(&.details.as_h["test"]).should eq [3, 2]
+
+        next_url = first_page.headers["Link"][/<([^>]+)>; rel="next"/, 1]
+        next_query = URI.parse(next_url).query_params
+        next_query["name"].should eq name
+        next_query["limit"].should eq "2"
+        next_query["offset"].should eq "2"
+        next_query.has_key?("id").should be_false
+
+        next_page = client.get(path: next_url, headers: headers)
+        next_page.status_code.should eq 200
+        next_page.headers["Link"]?.should be_nil
+        history = Hash(String, Array(Model::Metadata::Interface)).from_json(next_page.body)
+        history[name].map(&.details.as_h["test"]).should eq [1, 0]
       end
     end
 

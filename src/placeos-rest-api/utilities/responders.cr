@@ -1,5 +1,6 @@
 require "http"
 require "placeos-models"
+require "./image_payload"
 
 module PlaceOS::Api
   module Utils::Responders
@@ -8,6 +9,18 @@ module PlaceOS::Api
     def render_error(status : HTTP::Status, message : String?, **additional)
       message = "API error" if message.nil?
       render status: status, json: additional.merge({message: message})
+    end
+
+    protected def respond_with_image(bytes : Bytes, mime_type : String) : ImagePayload?
+      response.headers["Cache-Control"] = "no-store"
+      return ImagePayload.new(mime_type, bytes) unless mcp_context
+
+      # ActionController makes an image response a native MCP image content item.
+      response.content_type = mime_type
+      response.content_length = bytes.size
+      @__render_called__ = true
+      response.write(bytes) unless @__head_request__
+      nil
     end
 
     private alias DriverError = Driver::Proxy::RemoteDriver::ErrorCode

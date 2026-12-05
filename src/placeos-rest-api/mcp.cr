@@ -76,6 +76,14 @@ module PlaceOS::Api::MCP
     with the driver ID and the checked commit in the request body. Allow about
     10 seconds for the module to load the new code, then repeat the function
     call and check its logs.
+
+    If you really need to understand how something works or why something isn't working,
+    you can view the source code here (shallow clone for speed if you want to inspect things)
+    * this service: https://github.com/PlaceOS/rest-api
+    * user interfaces: https://github.com/PlaceOS/user-interfaces
+    * database models: https://github.com/PlaceOS/models
+
+    Image URLs with upload ids can be viewed via the uploads toolbox.
     TEXT
 
   # tokens are issued by auth.cr on the same host, its issuer is scheme + host

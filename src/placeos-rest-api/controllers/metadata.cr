@@ -253,10 +253,11 @@ module PlaceOS::Api
 
       # Set link
       if range_end < total
-        params["offset"] = (range_end + 1).to_s
-        params["limit"] = limit.to_s
+        next_query = query_params.dup
+        next_query["offset"] = range_end.to_s
+        next_query["limit"] = limit.to_s
         path = File.join(base_route, "/#{parent_id}/history")
-        response.headers["Link"] = %(<#{path}?#{query_params}>; rel="next")
+        response.headers["Link"] = %(<#{path}?#{next_query}>; rel="next")
       end
 
       history

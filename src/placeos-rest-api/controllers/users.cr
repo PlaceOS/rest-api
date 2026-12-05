@@ -390,9 +390,11 @@ module PlaceOS::Api
       response.headers["Content-Range"] = "users #{offset + 1}-#{range_end}/#{total}"
 
       if range_end < total
-        params["offset"] = (range_end + 1).to_s
-        params["limit"] = limit.to_s
-        response.headers["Link"] = %(<#{base_route}?#{params}>; rel="next")
+        next_query = query_params.dup
+        next_query["offset"] = (range_end + 1).to_s
+        next_query["limit"] = limit.to_s
+        path = File.join(base_route, "metadata/search")
+        response.headers["Link"] = %(<#{path}?#{next_query}>; rel="next")
       end
 
       admin_view = user_support?

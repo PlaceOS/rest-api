@@ -9628,11 +9628,8 @@ paths:
   /api/engine/v2/chatgpt/plugin/{system_id}/capabilities:
     summary: Gives you the capabilities of a PlaceOS system, such as a meeting room
       or building.
-    description: 'Gives you the capabilities of a PlaceOS system, such as a meeting
-      room or building.
-
-      Call capabilities first: it describes what the system can do and who the user
-      is,
+    description: 'Call capabilities first: it describes what the system can do and
+      who the user is,
 
       including their name, email and local time. Then call function_schema for a
 
@@ -9760,11 +9757,8 @@ paths:
   /api/engine/v2/chatgpt/plugin/{system_id}/function_schema/{capability_id}:
     summary: Gives you the capabilities of a PlaceOS system, such as a meeting room
       or building.
-    description: 'Gives you the capabilities of a PlaceOS system, such as a meeting
-      room or building.
-
-      Call capabilities first: it describes what the system can do and who the user
-      is,
+    description: 'Call capabilities first: it describes what the system can do and
+      who the user is,
 
       including their name, email and local time. Then call function_schema for a
 
@@ -9899,11 +9893,8 @@ paths:
   /api/engine/v2/chatgpt/plugin/{system_id}/call_function/{capability_id}/{function_name}:
     summary: Gives you the capabilities of a PlaceOS system, such as a meeting room
       or building.
-    description: 'Gives you the capabilities of a PlaceOS system, such as a meeting
-      room or building.
-
-      Call capabilities first: it describes what the system can do and who the user
-      is,
+    description: 'Call capabilities first: it describes what the system can do and
+      who the user is,
 
       including their name, email and local time. Then call function_schema for a
 
@@ -10415,9 +10406,7 @@ paths:
       usage'
     post:
       summary: forces the core nodes to perform a cluster rebalance
-      description: 'forces the core nodes to perform a cluster rebalance
-
-        can be useful for debugging when monitoring the logs'
+      description: can be useful for debugging when monitoring the logs
       tags:
       - Cluster
       operationId: PlaceOS::Api::Cluster_rebalance
@@ -10677,10 +10666,7 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
     post:
       summary: add a new domain. Organisation admins create domains in their own
-      description: 'add a new domain. Organisation admins create domains in their
-        own
-
-        organisation; cluster admins name the organisation.'
+      description: organisation; cluster admins name the organisation.
       tags:
       - Domains
       operationId: PlaceOS::Api::Domains_create
@@ -14728,10 +14714,8 @@ paths:
       and services
     post:
       summary: Executes a command on a module
-      description: 'Executes a command on a module
-
-        The `/systems/` route can be used to introspect modules for the list of methods
-        and argument requirements'
+      description: The `/systems/` route can be used to introspect modules for the
+        list of methods and argument requirements
       tags:
       - Modules
       operationId: PlaceOS::Api::Modules_execute
@@ -14976,10 +14960,7 @@ paths:
     get:
       summary: Returns the value of the requested status variable as JSON, `null`
         when it isn't set.
-      description: 'Returns the value of the requested status variable as JSON, `null`
-        when it isn''t set.
-
-        Subscribe to the resource to be notified when the value changes'
+      description: Subscribe to the resource to be notified when the value changes
       tags:
       - Modules
       operationId: PlaceOS::Api::Modules_state_value
@@ -15224,10 +15205,8 @@ paths:
       and services
     get:
       summary: Captures the module's debug output for a period of time, as lines of
-      description: 'Captures the module''s debug output for a period of time, as lines
-        of
-
-        `<time> <LEVEL> <message>`. Over HTTP the lines are streamed as they arrive.
+      description: '`<time> <LEVEL> <message>`. Over HTTP the lines are streamed as
+        they arrive.
 
         MCP clients receive them once the capture ends, so capturing for more than
         a
@@ -15477,9 +15456,8 @@ paths:
       and services
     post:
       summary: Loads the module if not already loaded
-      description: 'Loads the module if not already loaded
-
-        If the module is already running, it will be updated to latest settings.'
+      description: If the module is already running, it will be updated to latest
+        settings.
       tags:
       - Modules
       operationId: PlaceOS::Api::Modules_load
@@ -15849,10 +15827,7 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
     post:
       summary: adds a new system. The system belongs to its zones' organisation, or
-      description: 'adds a new system. The system belongs to its zones'' organisation,
-        or
-
-        the caller''s when the zones are unowned.'
+      description: the caller's when the zones are unowned.
       tags:
       - Systems
       operationId: PlaceOS::Api::Systems_create
@@ -16508,6 +16483,132 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlaceOS.Model.ControlSystem'
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "504":
+          description: Gateway Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "406":
+          description: Not Acceptable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+        "408":
+          description: Request Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "415":
+          description: Unsupported Media Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+  /api/engine/v2/systems/{sys_id}/camera/{name}:
+    summary: Systems are typically rooms or spaces, they can represent digital signage
+      endpoints and are a collection of modules (devices) placed in zones
+    get:
+      summary: Fetches a JPEG or PNG snapshot from the first camera feed with this
+        exact name.
+      tags:
+      - Systems
+      operationId: PlaceOS::Api::Systems_camera
+      parameters:
+      - name: sys_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: name
+        in: path
+        description: the exact camera feed name from the system's camera_feeds. Use
+          %20 or + for a space and %2B for a literal plus.
+        example: Front
+        required: true
+        schema:
+          type: string
+      - name: organisation_id
+        in: query
+        description: organisation selected for this REST request; all roles default
+          to the authenticated domain owner when omitted
+        example: 0192f1c4-7a6b-7c4d-9f3e-1a2b3c4d5e6f
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: "null"
+      - name: authority_id
+        in: query
+        description: target domain when an organisation has multiple domains
+        example: auth-12345
+        schema:
+          anyOf:
+          - type: "null"
+          - type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/-oPlaceOS.Api.ImagePayload-pNil-c'
         "400":
           description: Bad Request
           content:
@@ -17807,9 +17908,7 @@ paths:
       endpoints and are a collection of modules (devices) placed in zones
     get:
       summary: Returns the state lookup for a given key on a module.
-      description: 'Returns the state lookup for a given key on a module.
-
-        Subscribe to the resource to be notified when the value changes'
+      description: Subscribe to the resource to be notified when the value changes
       tags:
       - Systems
       operationId: PlaceOS::Api::Systems_state_lookup
@@ -17942,9 +18041,7 @@ paths:
       endpoints and are a collection of modules (devices) placed in zones
     get:
       summary: Lists functions available on the driver
-      description: 'Lists functions available on the driver
-
-        Filters higher privilege functions.'
+      description: Filters higher privilege functions.
       tags:
       - Systems
       operationId: PlaceOS::Api::Systems_functions
@@ -18070,9 +18167,7 @@ paths:
       endpoints and are a collection of modules (devices) placed in zones
     get:
       summary: the websocket API endpoint
-      description: 'the websocket API endpoint
-
-        use this to interact with systems and modules efficiently
+      description: 'use this to interact with systems and modules efficiently
 
         Set `iface: true` on exec, bind, and unbind messages to address an interface'
       tags:
@@ -18412,10 +18507,8 @@ paths:
       they control
     get:
       summary: list the edges in the system.
-      description: 'list the edges in the system.
-
-        an edge can be thought of as a location and each edge location can have multiple
-        nodes servicing it'
+      description: an edge can be thought of as a location and each edge location
+        can have multiple nodes servicing it
       tags:
       - Edges
       operationId: PlaceOS::Api::Edges_index
@@ -20874,10 +20967,7 @@ paths:
   /api/engine/v2/grants:
     summary: 'Grants: explicit, revocable, optionally time-boxed reach for a user
       into a'
-    description: 'Grants: explicit, revocable, optionally time-boxed reach for a user
-      into a
-
-      partner, organisation or domain they do not belong to (PPT-526)'
+    description: partner, organisation or domain they do not belong to (PPT-526)
     get:
       summary: grants on a scope, or held by a user
       tags:
@@ -21167,10 +21257,7 @@ paths:
   /api/engine/v2/grants/{id}:
     summary: 'Grants: explicit, revocable, optionally time-boxed reach for a user
       into a'
-    description: 'Grants: explicit, revocable, optionally time-boxed reach for a user
-      into a
-
-      partner, organisation or domain they do not belong to (PPT-526)'
+    description: partner, organisation or domain they do not belong to (PPT-526)
     get:
       tags:
       - Grants
@@ -21399,10 +21486,7 @@ paths:
     summary: Groups of users, used to grant permissions to zones and features
     get:
       summary: List groups. sys_admin sees all within the current authority; other
-      description: 'List groups. sys_admin sees all within the current authority;
-        other
-
-        users see only groups they''re a member of (direct or transitive).
+      description: 'users see only groups they''re a member of (direct or transitive).
 
         Optionally filter by `parent_id` for tree queries (pass the
 
@@ -21567,9 +21651,7 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
     post:
       summary: Create a new group. A root group (parent_id nil) requires
-      description: 'Create a new group. A root group (parent_id nil) requires
-
-        sys_admin; a child group requires Manage on the parent.'
+      description: sys_admin; a child group requires Manage on the parent.
       tags:
       - Groups
       operationId: PlaceOS::Api::Groups_create
@@ -21802,9 +21884,7 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
     put:
       summary: Update the group (name / description / parent / features).
-      description: 'Update the group (name / description / parent / features).
-
-        Changing `features` requires Manage on the parent group.'
+      description: Changing `features` requires Manage on the parent group.
       tags:
       - Groups
       operationId: PlaceOS::Api::Groups_update
@@ -22037,9 +22117,7 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
     patch:
       summary: Update the group (name / description / parent / features).
-      description: 'Update the group (name / description / parent / features).
-
-        Changing `features` requires Manage on the parent group.'
+      description: Changing `features` requires Manage on the parent group.
       tags:
       - Groups
       operationId: PlaceOS::Api::Groups_update_2
@@ -22163,9 +22241,8 @@ paths:
     summary: Groups of users, used to grant permissions to zones and features
     get:
       summary: Effective feature flags for this group.
-      description: 'Effective feature flags for this group.
-
-        The group''s own `features` merged over every ancestor''s, per subsystem,
+      description: 'The group''s own `features` merged over every ancestor''s, per
+        subsystem,
 
         with the deepest group winning each key. Shape: `{subsystem => {key => value}}`.'
       tags:
@@ -22293,9 +22370,8 @@ paths:
     summary: Groups of users, used to grant permissions to zones and features
     post:
       summary: Sync a user's group memberships with their AD groups.
-      description: 'Sync a user''s group memberships with their AD groups.
-
-        Uses each group''s `ad_group_mappings` to add the user to mapped groups
+      description: 'Uses each group''s `ad_group_mappings` to add the user to mapped
+        groups
 
         and remove memberships that were auto-assigned from AD groups the user
 
@@ -22541,9 +22617,7 @@ paths:
     summary: Audit history of changes to groups and their memberships
     get:
       summary: List audit entries, newest first. sys_admin sees everything; other
-      description: 'List audit entries, newest first. sys_admin sees everything; other
-
-        callers must pass `group_id=` and have Manage on it.'
+      description: callers must pass `group_id=` and have Manage on it.
       tags:
       - History
       operationId: PlaceOS::Api::Groups::History_index
@@ -22819,9 +22893,7 @@ paths:
     summary: Invitations for users to join groups
     get:
       summary: List invitations. Optionally filter by `group_id`. Non-admin
-      description: 'List invitations. Optionally filter by `group_id`. Non-admin
-
-        callers must have Manage on the target group.'
+      description: callers must have Manage on the target group.
       tags:
       - Invitations
       operationId: PlaceOS::Api::Groups::Invitations_index
@@ -22974,9 +23046,7 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
     post:
       summary: Custom body-driven create so we can return the plaintext secret
-      description: 'Custom body-driven create so we can return the plaintext secret
-
-        alongside the invitation. Authorisation check is inline here (not
+      description: 'alongside the invitation. Authorisation check is inline here (not
 
         a before_action) so the body is consumed exactly once.'
       tags:
@@ -23322,9 +23392,7 @@ paths:
     summary: Invitations for users to join groups
     post:
       summary: Accept the invitation, materialising it into a GroupUser for the
-      description: 'Accept the invitation, materialising it into a GroupUser for the
-
-        current user. The invitation row is destroyed on success.'
+      description: current user. The invitation row is destroyed on success.
       tags:
       - Invitations
       operationId: PlaceOS::Api::Groups::Invitations_accept
@@ -23442,9 +23510,7 @@ paths:
     summary: Group memberships, the users in each group and their permissions
     get:
       summary: GroupUser rows. Optional `group_id` scopes to one group;
-      description: 'GroupUser rows. Optional `group_id` scopes to one group;
-
-        `user_id=me` returns the current user''s own rows. Non-admin
+      description: '`user_id=me` returns the current user''s own rows. Non-admin
 
         callers without Manage on the specified group see only their own.'
       tags:
@@ -25312,10 +25378,8 @@ paths:
     summary: Change history of the platform's models, see `PlaceOS::Model::History`
     post:
       summary: Restores a deleted record from its change history, keeping its id.
-      description: 'Restores a deleted record from its change history, keeping its
-        id.
-
-        Records deleted alongside it are not restored and redacted fields, such
+      description: 'Records deleted alongside it are not restored and redacted fields,
+        such
 
         as passwords and secrets, are left empty.'
       tags:
@@ -25441,10 +25505,8 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
   /api/engine/v2/maps/ai/capabilities:
     summary: AI editing of a level's SVG map, with the signage AI provider rows.
-    description: 'AI editing of a level''s SVG map, with the signage AI provider rows.
-
-
-      The editor posts the instruction and the context it built from the map (the
+    description: 'The editor posts the instruction and the context it built from the
+      map (the
 
       element index, the shortlisted subtrees, the annotations and a marked up
 
@@ -25564,10 +25626,8 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
   /api/engine/v2/maps/ai/edit:
     summary: AI editing of a level's SVG map, with the signage AI provider rows.
-    description: 'AI editing of a level''s SVG map, with the signage AI provider rows.
-
-
-      The editor posts the instruction and the context it built from the map (the
+    description: 'The editor posts the instruction and the context it built from the
+      map (the
 
       element index, the shortlisted subtrees, the annotations and a marked up
 
@@ -25693,10 +25753,8 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
   /api/engine/v2/maps/ai/jobs/{id}:
     summary: AI editing of a level's SVG map, with the signage AI provider rows.
-    description: 'AI editing of a level''s SVG map, with the signage AI provider rows.
-
-
-      The editor posts the instruction and the context it built from the map (the
+    description: 'The editor posts the instruction and the context it built from the
+      map (the
 
       element index, the shortlisted subtrees, the annotations and a marked up
 
@@ -25839,10 +25897,8 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
   /api/engine/v2/maps/ai/jobs:
     summary: AI editing of a level's SVG map, with the signage AI provider rows.
-    description: 'AI editing of a level''s SVG map, with the signage AI provider rows.
-
-
-      The editor posts the instruction and the context it built from the map (the
+    description: 'The editor posts the instruction and the context it built from the
+      map (the
 
       element index, the shortlisted subtrees, the annotations and a marked up
 
@@ -25989,10 +26045,8 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
   /api/engine/v2/maps/ai/jobs/{id}/cancel:
     summary: AI editing of a level's SVG map, with the signage AI provider rows.
-    description: 'AI editing of a level''s SVG map, with the signage AI provider rows.
-
-
-      The editor posts the instruction and the context it built from the map (the
+    description: 'The editor posts the instruction and the context it built from the
+      map (the
 
       element index, the shortlisted subtrees, the annotations and a marked up
 
@@ -26118,10 +26172,8 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
   /api/engine/v2/maps/ai/jobs/{id}/resolve:
     summary: AI editing of a level's SVG map, with the signage AI provider rows.
-    description: 'AI editing of a level''s SVG map, with the signage AI provider rows.
-
-
-      The editor posts the instruction and the context it built from the map (the
+    description: 'The editor posts the instruction and the context it built from the
+      map (the
 
       element index, the shortlisted subtrees, the annotations and a marked up
 
@@ -26133,10 +26185,7 @@ paths:
     post:
       summary: 'record what the person did with the answer: which ops were applied
         or'
-      description: 'record what the person did with the answer: which ops were applied
-        or
-
-        rejected and why, and the upload the saved map became'
+      description: rejected and why, and the upload the saved map became
       tags:
       - MapAI
       operationId: PlaceOS::Api::MapAI_resolve
@@ -26258,10 +26307,8 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
   /api/engine/v2/maps/ai/usage:
     summary: AI editing of a level's SVG map, with the signage AI provider rows.
-    description: 'AI editing of a level''s SVG map, with the signage AI provider rows.
-
-
-      The editor posts the instruction and the context it built from the map (the
+    description: 'The editor posts the instruction and the context it built from the
+      map (the
 
       element index, the shortlisted subtrees, the annotations and a marked up
 
@@ -26402,10 +26449,7 @@ paths:
       floor maps, booking rules)
     get:
       summary: Fetch metadata with a specific name for multiple resources
-      description: 'Fetch metadata with a specific name for multiple resources
-
-
-        Allows bulk retrieval of metadata across multiple parent entities'
+      description: Allows bulk retrieval of metadata across multiple parent entities
       tags:
       - Metadata
       operationId: PlaceOS::Api::Metadata_bulk_fetch
@@ -26539,10 +26583,7 @@ paths:
       floor maps, booking rules)
     get:
       summary: Fetch metadata for a model
-      description: 'Fetch metadata for a model
-
-
-        Filter for a specific metadata by name via `name` param'
+      description: Filter for a specific metadata by name via `name` param
       tags:
       - Metadata
       operationId: PlaceOS::Api::Metadata_show
@@ -26666,9 +26707,7 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
     put:
       summary: replace the metadata with this new metadata
-      description: 'replace the metadata with this new metadata
-
-        udpates are signalled on the `placeos/metadata/changed` channel'
+      description: udpates are signalled on the `placeos/metadata/changed` channel
       tags:
       - Metadata
       operationId: PlaceOS::Api::Metadata_update
@@ -26908,9 +26947,7 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
     patch:
       summary: update only the keys provided on the selected metadata
-      description: 'update only the keys provided on the selected metadata
-
-        udpates are signalled on the `placeos/metadata/changed` channel'
+      description: udpates are signalled on the `placeos/metadata/changed` channel
       tags:
       - Metadata
       operationId: PlaceOS::Api::Metadata_merge
@@ -27035,10 +27072,7 @@ paths:
       floor maps, booking rules)
     get:
       summary: Fetch metadata for Zone children
-      description: 'Fetch metadata for Zone children
-
-
-        Filter for a specific metadata by name via `name` param.
+      description: 'Filter for a specific metadata by name via `name` param.
 
         Includes the parent metadata by default via `include_parent` param.'
       tags:
@@ -27175,9 +27209,7 @@ paths:
       floor maps, booking rules)
     patch:
       summary: rename a metadata field
-      description: 'rename a metadata field
-
-        udpates are signalled on the `placeos/metadata/changed` channel'
+      description: udpates are signalled on the `placeos/metadata/changed` channel
       tags:
       - Metadata
       operationId: PlaceOS::Api::Metadata_rename
@@ -27439,9 +27471,7 @@ paths:
   /api/engine/v2/mqtt/user:
     post:
       summary: 'For MQTT JWT access: https://github.com/iegomez/mosquitto-go-auth#remote-mode'
-      description: 'For MQTT JWT access: https://github.com/iegomez/mosquitto-go-auth#remote-mode
-
-        jwt_response_mode: status, jwt_params_mode: form'
+      description: 'jwt_response_mode: status, jwt_params_mode: form'
       tags:
       - MQTT
       operationId: PlaceOS::Api::MQTT_mqtt_user
@@ -27549,10 +27579,7 @@ paths:
     post:
       summary: 'Sends a form with the following params: topic, clientid, acc (1: read,
         2: write, 3: readwrite, 4: subscribe)'
-      description: 'Sends a form with the following params: topic, clientid, acc (1:
-        read, 2: write, 3: readwrite, 4: subscribe)
-
-        example payload: acc=4&clientid=clientId-NwsUNfV30&topic=%2A'
+      description: 'example payload: acc=4&clientid=clientId-NwsUNfV30&topic=%2A'
       tags:
       - MQTT
       operationId: PlaceOS::Api::MQTT_mqtt_access
@@ -28896,10 +28923,7 @@ paths:
     post:
       summary: '`payer` and `partner_staff` are not mass-assignable, so they travel
         as'
-      description: '`payer` and `partner_staff` are not mass-assignable, so they travel
-        as
-
-        parameters'
+      description: parameters
       tags:
       - Organisations
       operationId: PlaceOS::Api::Organisations_create
@@ -29533,10 +29557,7 @@ paths:
     summary: 'Organisations: the customers that own domains and estate (PPT-526)'
     post:
       summary: 'Assigns unowned zone trees to the organisation: the zones named, their'
-      description: 'Assigns unowned zone trees to the organisation: the zones named,
-        their
-
-        descendants, the systems in those zones and the modules of those
+      description: 'descendants, the systems in those zones and the modules of those
 
         systems. Rows already owned by another organisation are left alone.'
       tags:
@@ -29660,10 +29681,7 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
   /api/engine/v2/partners:
     summary: 'Partners: integrators that bring in and manage organisations, and the'
-    description: 'Partners: integrators that bring in and manage organisations, and
-      the
-
-      management partner that is PlaceOS itself (PPT-526)'
+    description: management partner that is PlaceOS itself (PPT-526)
     get:
       summary: cluster admins list every partner; everyone else sees their own
       tags:
@@ -29928,10 +29946,7 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
   /api/engine/v2/partners/{id}:
     summary: 'Partners: integrators that bring in and manage organisations, and the'
-    description: 'Partners: integrators that bring in and manage organisations, and
-      the
-
-      management partner that is PlaceOS itself (PPT-526)'
+    description: management partner that is PlaceOS itself (PPT-526)
     get:
       tags:
       - Partners
@@ -31220,10 +31235,8 @@ paths:
   /api/engine/v2/public_events/guest_token/{system_id}:
     post:
       summary: Issues a short-lived guest JWT after verifying the reCAPTCHA challenge.
-      description: 'Issues a short-lived guest JWT after verifying the reCAPTCHA challenge.
-
-
-        The resulting token is scoped to the requested public system and grants:
+      description: 'The resulting token is scoped to the requested public system and
+        grants:
 
         - read access to the cached `:public_events` driver status
 
@@ -31356,10 +31369,8 @@ paths:
   /api/engine/v2/public_events/{system_id}/events:
     get:
       summary: Returns the cached list of public events for the given system.
-      description: 'Returns the cached list of public events for the given system.
-
-
-        Reads the `:public_events` status key directly from Redis — no live
+      description: 'Reads the `:public_events` status key directly from Redis — no
+        live
 
         driver round-trip is made.  The response is sourced from the cache that
 
@@ -31521,10 +31532,8 @@ paths:
   /api/engine/v2/public_events/{system_id}/register:
     post:
       summary: Registers an external attendee for a public calendar event.
-      description: 'Registers an external attendee for a public calendar event.
-
-
-        Delegates to the `register_attendee(event_id, name, email)` function on
+      description: 'Delegates to the `register_attendee(event_id, name, email)` function
+        on
 
         the PublicEvents driver.  The driver appends the attendee to the calendar
 
@@ -33015,10 +33024,7 @@ paths:
     summary: Git repositories containing drivers and frontend interfaces
     get:
       summary: Determine loaded interfaces and their current commit
-      description: 'Determine loaded interfaces and their current commit
-
-
-        Returns a hash of folder_name to commit'
+      description: Returns a hash of folder_name to commit
       tags:
       - Repositories
       operationId: PlaceOS::Api::Repositories_loaded_interfaces
@@ -33372,9 +33378,7 @@ paths:
     summary: Git repositories containing drivers and frontend interfaces
     get:
       summary: lists the files in an interface repository that match a glob pattern.
-      description: 'lists the files in an interface repository that match a glob pattern.
-
-        Paths are returned relative to where they are served, i.e. `/<folder_name>/path/to/file.html`'
+      description: Paths are returned relative to where they are served, i.e. `/<folder_name>/path/to/file.html`
       tags:
       - Repositories
       operationId: PlaceOS::Api::Repositories_files
@@ -33643,9 +33647,7 @@ paths:
     summary: Git repositories containing drivers and frontend interfaces
     get:
       summary: Returns the metadata of the driver
-      description: 'Returns the metadata of the driver
-
-        For payload information, look at https://github.com/placeos/driver/blob/master/docs/command_line_options.md#discovery-and-defaults
+      description: 'For payload information, look at https://github.com/placeos/driver/blob/master/docs/command_line_options.md#discovery-and-defaults
 
         The driver is compiled if it hasn''t been already, which can take a while'
       tags:
@@ -35352,9 +35354,7 @@ paths:
   /api/engine/v2/signal:
     post:
       summary: Can be used in a similar manner to a webhook for drivers
-      description: 'Can be used in a similar manner to a webhook for drivers
-
-        pushes arbitrary data to channels in redis'
+      description: pushes arbitrary data to channels in redis
       tags:
       - Root
       operationId: PlaceOS::Api::Root_signal
@@ -35578,11 +35578,8 @@ paths:
     post:
       summary: publishes every module's state and every model's metadata to the MQTT
         brokers again.
-      description: 'publishes every module''s state and every model''s metadata to
-        the MQTT brokers again.
-
-        With `clear`, everything source publishes is removed from the brokers first,
-        for when
+      description: 'With `clear`, everything source publishes is removed from the
+        brokers first, for when
 
         what they hold has drifted. Runs in the background: 202 once started, 409
         while one is
@@ -35705,9 +35702,8 @@ paths:
     summary: JSON schemas used to validate metadata and settings
     get:
       summary: return the list of schemas
-      description: 'return the list of schemas
-
-        schemas can be used to ensure metadata conforms to the desired state'
+      description: schemas can be used to ensure metadata conforms to the desired
+        state
       tags:
       - Schema
       operationId: PlaceOS::Api::Schema_index
@@ -37639,10 +37635,8 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
   /api/engine/v2/signage/ai/capabilities:
     summary: Generate and edit signage artwork.
-    description: 'Generate and edit signage artwork.
-
-
-      A request validates, reserves a slot per vendor call, writes a job row and
+    description: 'A request validates, reserves a slot per vendor call, writes a job
+      row and
 
       hands off to a fiber, answering 202 immediately. The client then long polls
 
@@ -37762,10 +37756,8 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
   /api/engine/v2/signage/ai/generate:
     summary: Generate and edit signage artwork.
-    description: 'Generate and edit signage artwork.
-
-
-      A request validates, reserves a slot per vendor call, writes a job row and
+    description: 'A request validates, reserves a slot per vendor call, writes a job
+      row and
 
       hands off to a fiber, answering 202 immediately. The client then long polls
 
@@ -37891,10 +37883,8 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
   /api/engine/v2/signage/ai/edit:
     summary: Generate and edit signage artwork.
-    description: 'Generate and edit signage artwork.
-
-
-      A request validates, reserves a slot per vendor call, writes a job row and
+    description: 'A request validates, reserves a slot per vendor call, writes a job
+      row and
 
       hands off to a fiber, answering 202 immediately. The client then long polls
 
@@ -38020,10 +38010,8 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
   /api/engine/v2/signage/ai/jobs/{id}:
     summary: Generate and edit signage artwork.
-    description: 'Generate and edit signage artwork.
-
-
-      A request validates, reserves a slot per vendor call, writes a job row and
+    description: 'A request validates, reserves a slot per vendor call, writes a job
+      row and
 
       hands off to a fiber, answering 202 immediately. The client then long polls
 
@@ -38166,10 +38154,8 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
   /api/engine/v2/signage/ai/jobs:
     summary: Generate and edit signage artwork.
-    description: 'Generate and edit signage artwork.
-
-
-      A request validates, reserves a slot per vendor call, writes a job row and
+    description: 'A request validates, reserves a slot per vendor call, writes a job
+      row and
 
       hands off to a fiber, answering 202 immediately. The client then long polls
 
@@ -38310,10 +38296,8 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
   /api/engine/v2/signage/ai/jobs/{id}/cancel:
     summary: Generate and edit signage artwork.
-    description: 'Generate and edit signage artwork.
-
-
-      A request validates, reserves a slot per vendor call, writes a job row and
+    description: 'A request validates, reserves a slot per vendor call, writes a job
+      row and
 
       hands off to a fiber, answering 202 immediately. The client then long polls
 
@@ -38439,10 +38423,8 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
   /api/engine/v2/signage/ai/jobs/{id}/claim:
     summary: Generate and edit signage artwork.
-    description: 'Generate and edit signage artwork.
-
-
-      A request validates, reserves a slot per vendor call, writes a job row and
+    description: 'A request validates, reserves a slot per vendor call, writes a job
+      row and
 
       hands off to a fiber, answering 202 immediately. The client then long polls
 
@@ -38575,10 +38557,8 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
   /api/engine/v2/signage/ai/usage:
     summary: Generate and edit signage artwork.
-    description: 'Generate and edit signage artwork.
-
-
-      A request validates, reserves a slot per vendor call, writes a job row and
+    description: 'A request validates, reserves a slot per vendor call, writes a job
+      row and
 
       hands off to a fiber, answering 202 immediately. The client then long polls
 
@@ -38716,18 +38696,14 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
   /api/engine/v2/signage/ai/providers:
     summary: Vendor credentials for signage image generation and AI map editing.
-    description: 'Vendor credentials for signage image generation and AI map editing.
-
-
-      The Data Stores rule: sys_admin writes, support reads. Responses never carry
+    description: 'The Data Stores rule: sys_admin writes, support reads. Responses
+      never carry
 
       the credentials, so every route renders `as_json` rather than the row.'
     get:
       summary: 'The rows this domain may use: its own, and the shared fallback.'
-      description: 'The rows this domain may use: its own, and the shared fallback.
-
-
-        There is deliberately no way to list another domain''s rows. The previous
+      description: 'There is deliberately no way to list another domain''s rows. The
+        previous
 
         version returned every row in the deployment when called without a
 
@@ -39002,10 +38978,8 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
   /api/engine/v2/signage/ai/providers/{id}:
     summary: Vendor credentials for signage image generation and AI map editing.
-    description: 'Vendor credentials for signage image generation and AI map editing.
-
-
-      The Data Stores rule: sys_admin writes, support reads. Responses never carry
+    description: 'The Data Stores rule: sys_admin writes, support reads. Responses
+      never carry
 
       the credentials, so every route renders `as_json` rather than the row.'
     get:
@@ -39474,19 +39448,15 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
   /api/engine/v2/signage/ai/providers/{id}/test:
     summary: Vendor credentials for signage image generation and AI map editing.
-    description: 'Vendor credentials for signage image generation and AI map editing.
-
-
-      The Data Stores rule: sys_admin writes, support reads. Responses never carry
+    description: 'The Data Stores rule: sys_admin writes, support reads. Responses
+      never carry
 
       the credentials, so every route renders `as_json` rather than the row.'
     post:
       summary: 'Prove a row''s credentials work, without leaving anything behind:
         one small'
-      description: 'Prove a row''s credentials work, without leaving anything behind:
-        one small
-
-        image, discarded, or with `kind=text` one tiny chat completion against the
+      description: 'image, discarded, or with `kind=text` one tiny chat completion
+        against the
 
         row''s text model.'
       tags:
@@ -39613,10 +39583,7 @@ paths:
       be played'
     get:
       summary: list media items for the current authority.
-      description: 'list media items for the current authority.
-
-
-        Non-admin callers see only items linked to groups they''re a member
+      description: 'Non-admin callers see only items linked to groups they''re a member
 
         of (direct or transitive). `group_id=...` scopes to a single
 
@@ -39799,9 +39766,7 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
     post:
       summary: add a new media item. Non-admin callers must supply `group_id`
-      description: 'add a new media item. Non-admin callers must supply `group_id`
-
-        (and hold Create permission on that group); the item is
+      description: '(and hold Create permission on that group); the item is
 
         auto-linked via a GroupPlaylistItem junction row so the creator
 
@@ -39933,10 +39898,8 @@ paths:
       be played'
     get:
       summary: return the distinct tags in use by media. Scopes the same way as
-      description: 'return the distinct tags in use by media. Scopes the same way
-        as
-
-        `index`: `group_id=...` limits to media linked to that group by default (caller
+      description: '`index`: `group_id=...` limits to media linked to that group by
+        default (caller
 
         must have Read on it). Without `group_id`, admin/support callers see
 
@@ -40070,9 +40033,8 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
     delete:
       summary: remove a tag from every media item carrying it, or with
-      description: 'remove a tag from every media item carrying it, or with
-
-        `remove_media=true` remove the tagged media itself. Authority-wide is
+      description: '`remove_media=true` remove the tagged media itself. Authority-wide
+        is
 
         admin/support only. A single-group operation requires Read and Update
 
@@ -40217,10 +40179,8 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
     patch:
       summary: rename a tag on every media item carrying it. Items that already carry
-      description: 'rename a tag on every media item carrying it. Items that already
-        carry
-
-        `new_tag` end up with it once. Authority-wide is admin/support only.
+      description: '`new_tag` end up with it once. Authority-wide is admin/support
+        only.
 
         A single-group operation requires Read and Update (or Manage) on that
 
@@ -40361,10 +40321,8 @@ paths:
       be played'
     get:
       summary: return the number of media items carrying each tag. Scopes the same
-      description: 'return the number of media items carrying each tag. Scopes the
-        same
-
-        way as `index`/`tags`: `group_id=...` limits to media linked to that
+      description: 'way as `index`/`tags`: `group_id=...` limits to media linked to
+        that
 
         group by default (caller must have Read on it). Without `group_id`, admin/support
 
@@ -40501,10 +40459,7 @@ paths:
       be played'
     get:
       summary: return the details of the requested media item, including the groups
-      description: 'return the details of the requested media item, including the
-        groups
-
-        it has been shared with and the playlists it appears in'
+      description: it has been shared with and the playlists it appears in
       tags:
       - PlaylistMedia
       operationId: PlaceOS::Api::PlaylistMedia_show
@@ -40739,10 +40694,8 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
     delete:
       summary: remove a media item from the library. With `group_id` the item is
-      description: 'remove a media item from the library. With `group_id` the item
-        is
-
-        unlinked from that group (its `GroupPlaylistItem` row is removed) and
+      description: 'unlinked from that group (its `GroupPlaylistItem` row is removed)
+        and
 
         remains available to any other groups it is shared with; when that was
 
@@ -41103,13 +41056,12 @@ paths:
       be played'
     post:
       summary: Share one or more media items into another signage group via
-      description: "Share one or more media items into another signage group via\n`GroupPlaylistItem`
-        junctions. Existing junctions are preserved\n(no duplicates); the response
-        separates newly-created links from\nones that were already in place.\n\nPermissions:\n-
-        sys_admin / support: any signage group in the caller's authority.\n- regular
-        user: must hold Share or Manage on the target group, and\n  must have Read
-        on each item they're trying to share.\n\nAll items and the target group must
-        share the caller's authority."
+      description: "`GroupPlaylistItem` junctions. Existing junctions are preserved\n(no
+        duplicates); the response separates newly-created links from\nones that were
+        already in place.\n\nPermissions:\n- sys_admin / support: any signage group
+        in the caller's authority.\n- regular user: must hold Share or Manage on the
+        target group, and\n  must have Read on each item they're trying to share.\n\nAll
+        items and the target group must share the caller's authority."
       tags:
       - PlaylistMedia
       operationId: PlaceOS::Api::PlaylistMedia_share
@@ -41238,10 +41190,8 @@ paths:
     summary: Digital signage playlists, ordered media and the schedule it plays on
     get:
       summary: list media playlists in the current authority.
-      description: 'list media playlists in the current authority.
-
-
-        Non-admin callers see only playlists linked to groups they''re a
+      description: 'Non-admin callers see only playlists linked to groups they''re
+        a
 
         member of (direct or transitive). Pass `group_id=...` to scope to
 
@@ -41412,9 +41362,7 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
     post:
       summary: add a new media playlist. Non-admin callers must supply `group_id`
-      description: 'add a new media playlist. Non-admin callers must supply `group_id`
-
-        and hold Create permission on that group — the playlist is
+      description: 'and hold Create permission on that group — the playlist is
 
         auto-linked to the group via a GroupPlaylist junction row so the
 
@@ -41549,10 +41497,7 @@ paths:
     summary: Digital signage playlists, ordered media and the schedule it plays on
     get:
       summary: return the details of the requested media playlist, including the
-      description: 'return the details of the requested media playlist, including
-        the
-
-        groups it has been shared with'
+      description: groups it has been shared with
       tags:
       - Playlist
       operationId: PlaceOS::Api::Playlist_show
@@ -41787,10 +41732,8 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
     delete:
       summary: remove a media playlist from the library. With `group_id` the playlist
-      description: 'remove a media playlist from the library. With `group_id` the
-        playlist
-
-        is unlinked from that group (its `GroupPlaylist` row is removed) and
+      description: 'is unlinked from that group (its `GroupPlaylist` row is removed)
+        and
 
         remains available to any other groups it is shared with; when that was
 
@@ -42039,13 +41982,12 @@ paths:
     summary: Digital signage playlists, ordered media and the schedule it plays on
     post:
       summary: Share one or more playlists into another signage group via
-      description: "Share one or more playlists into another signage group via\n`GroupPlaylist`
-        junctions. Existing junctions are preserved\n(no duplicates); the response
-        separates newly-created links\nfrom ones that were already in place.\n\nPermissions:\n-
-        sys_admin / support: any signage group in the caller's authority.\n- regular
-        user: must hold Share or Manage on the target group, and\n  must have Read
-        on each playlist they're trying to share.\n\nAll playlists and the target
-        group must share the caller's\nauthority."
+      description: "`GroupPlaylist` junctions. Existing junctions are preserved\n(no
+        duplicates); the response separates newly-created links\nfrom ones that were
+        already in place.\n\nPermissions:\n- sys_admin / support: any signage group
+        in the caller's authority.\n- regular user: must hold Share or Manage on the
+        target group, and\n  must have Read on each playlist they're trying to share.\n\nAll
+        playlists and the target group must share the caller's\nauthority."
       tags:
       - Playlist
       operationId: PlaceOS::Api::Playlist_share
@@ -42175,10 +42117,7 @@ paths:
     get:
       summary: 'list the change history of the playlist, newest first: changes to
         its'
-      description: 'list the change history of the playlist, newest first: changes
-        to its
-
-        settings (`playlists`), approved revisions of its media
+      description: 'settings (`playlists`), approved revisions of its media
 
         (`playlist_revisions`, with the full revision in `snapshot`) and, for
 
@@ -43095,10 +43034,8 @@ paths:
     summary: Digital signage playlists, ordered media and the schedule it plays on
     get:
       summary: list the users who can approve playlists for a group (those with the
-      description: 'list the users who can approve playlists for a group (those with
-        the
-
-        Approve or Manage permission), climbing to the nearest ancestor group
+      description: 'Approve or Manage permission), climbing to the nearest ancestor
+        group
 
         that has approvers.'
       tags:
@@ -43221,10 +43158,8 @@ paths:
     summary: Digital signage playlists, ordered media and the schedule it plays on
     post:
       summary: request approval for the current playlist's media. Notifies the group's
-      description: 'request approval for the current playlist''s media. Notifies the
-        group''s
-
-        approvers (or a specific `approver_id`) by queuing a PendingMail for the
+      description: 'approvers (or a specific `approver_id`) by queuing a PendingMail
+        for the
 
         signage mailer. Any member of the group (or a parent group) may request.'
       tags:
@@ -44109,9 +44044,8 @@ paths:
     summary: Assigns digital signage templates to systems (displays)
     get:
       summary: list the template mappings in the current authority — what templates
-      description: 'list the template mappings in the current authority — what templates
-
-        are applied to which displays and zones. Filtering by display also
+      description: 'are applied to which displays and zones. Filtering by display
+        also
 
         returns the mappings on the zones that display belongs to. Non-admin
 
@@ -44287,10 +44221,8 @@ paths:
     post:
       summary: apply a template to a display (control system) or a zone — exactly
         one
-      description: 'apply a template to a display (control system) or a zone — exactly
-        one
-
-        of the two. A mapping without a schedule is the default template for
+      description: 'of the two. A mapping without a schedule is the default template
+        for
 
         the pairing (at most one); scheduled mappings show the template during
 
@@ -44412,9 +44344,7 @@ paths:
     summary: Assigns digital signage templates to systems (displays)
     get:
       summary: return the details of a template mapping, including the applied
-      description: 'return the details of a template mapping, including the applied
-
-        template and its background media'
+      description: template and its background media
       tags:
       - SignageTemplateMappings
       operationId: PlaceOS::Api::SignageTemplateMappings_show
@@ -44530,10 +44460,7 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
     put:
       summary: update the schedule of a template mapping. Only the schedule can be
-      description: 'update the schedule of a template mapping. Only the schedule can
-        be
-
-        changed — apply a template elsewhere by removing the mapping and
+      description: 'changed — apply a template elsewhere by removing the mapping and
 
         creating a new one. An explicit `"schedule": null` clears the schedule,
 
@@ -44770,10 +44697,7 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
     patch:
       summary: update the schedule of a template mapping. Only the schedule can be
-      description: 'update the schedule of a template mapping. Only the schedule can
-        be
-
-        changed — apply a template elsewhere by removing the mapping and
+      description: 'changed — apply a template elsewhere by removing the mapping and
 
         creating a new one. An explicit `"schedule": null` clears the schedule,
 
@@ -44901,9 +44825,7 @@ paths:
     summary: Digital signage templates, layouts for content on displays
     get:
       summary: list signage templates in the current authority. Like the default
-      description: 'list signage templates in the current authority. Like the default
-
-        `show`, a template with staged changes is returned as its pending
+      description: '`show`, a template with staged changes is returned as its pending
 
         draft (falling back to the approved row) so listings always reflect
 
@@ -45080,9 +45002,7 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
     post:
       summary: add a new signage template. Non-admin callers must supply `group_id`
-      description: 'add a new signage template. Non-admin callers must supply `group_id`
-
-        and hold Create permission on that group — the template is
+      description: 'and hold Create permission on that group — the template is
 
         auto-linked to the group via a GroupSignageTemplate junction row so
 
@@ -45218,10 +45138,8 @@ paths:
     get:
       summary: return the details of the requested template, including the groups
         it
-      description: 'return the details of the requested template, including the groups
-        it
-
-        has been shared with. By default the pending draft is returned when one
+      description: 'has been shared with. By default the pending draft is returned
+        when one
 
         exists (falling back to the approved version); pass `approved=true` for
 
@@ -45347,9 +45265,7 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
     put:
       summary: 'update a template. Approved templates are never modified in place:'
-      description: 'update a template. Approved templates are never modified in place:
-
-        changes to layout fields (background_item_id, layouts,
+      description: 'changes to layout fields (background_item_id, layouts,
 
         full_screen_takeover) are staged on a draft which must be approved
 
@@ -45479,9 +45395,7 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
     delete:
       summary: remove a signage template (pending drafts and group links cascade).
-      description: 'remove a signage template (pending drafts and group links cascade).
-
-        With `group_id` the template is unlinked from that group (its
+      description: 'With `group_id` the template is unlinked from that group (its
 
         `GroupSignageTemplate` row is removed) and remains available to any
 
@@ -45609,9 +45523,7 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
     patch:
       summary: 'update a template. Approved templates are never modified in place:'
-      description: 'update a template. Approved templates are never modified in place:
-
-        changes to layout fields (background_item_id, layouts,
+      description: 'changes to layout fields (background_item_id, layouts,
 
         full_screen_takeover) are staged on a draft which must be approved
 
@@ -45856,13 +45768,12 @@ paths:
     summary: Digital signage templates, layouts for content on displays
     post:
       summary: Share one or more templates into another signage group via
-      description: "Share one or more templates into another signage group via\n`GroupSignageTemplate`
-        junctions. Existing junctions are preserved\n(no duplicates); the response
-        separates newly-created links\nfrom ones that were already in place.\n\nPermissions:\n-
-        sys_admin / support: any signage group in the caller's authority.\n- regular
-        user: must hold Share or Manage on the target group, and\n  must have Read
-        on each template they're trying to share.\n\nAll templates and the target
-        group must share the caller's\nauthority."
+      description: "`GroupSignageTemplate` junctions. Existing junctions are preserved\n(no
+        duplicates); the response separates newly-created links\nfrom ones that were
+        already in place.\n\nPermissions:\n- sys_admin / support: any signage group
+        in the caller's authority.\n- regular user: must hold Share or Manage on the
+        target group, and\n  must have Read on each template they're trying to share.\n\nAll
+        templates and the target group must share the caller's\nauthority."
       tags:
       - SignageTemplates
       operationId: PlaceOS::Api::SignageTemplates_share
@@ -45991,9 +45902,8 @@ paths:
     summary: Digital signage templates, layouts for content on displays
     post:
       summary: approve the pending changes for a template. Promotes the pending
-      description: 'approve the pending changes for a template. Promotes the pending
-
-        draft onto the live template (or approves a template that has never
+      description: 'draft onto the live template (or approves a template that has
+        never
 
         been approved). 406 when there is nothing to approve.'
       tags:
@@ -46113,10 +46023,8 @@ paths:
     summary: Digital signage templates, layouts for content on displays
     get:
       summary: list the users who can approve templates for a group (those with the
-      description: 'list the users who can approve templates for a group (those with
-        the
-
-        Approve or Manage permission), climbing to the nearest ancestor group
+      description: 'Approve or Manage permission), climbing to the nearest ancestor
+        group
 
         that has approvers.'
       tags:
@@ -46239,10 +46147,8 @@ paths:
     summary: Digital signage templates, layouts for content on displays
     post:
       summary: request approval for a template's pending changes. Notifies the group's
-      description: 'request approval for a template''s pending changes. Notifies the
-        group''s
-
-        approvers (or a specific `approver_id`) by queuing a PendingMail for the
+      description: 'approvers (or a specific `approver_id`) by queuing a PendingMail
+        for the
 
         signage mailer. Any member of the group (or a parent group) may request.'
       tags:
@@ -46625,10 +46531,7 @@ paths:
     get:
       summary: Obtains the temporary link to the media item or a screenshot of the
         live
-      description: 'Obtains the temporary link to the media item or a screenshot of
-        the live
-
-        item if a web page, then redirects to that URL'
+      description: item if a web page, then redirects to that URL
       tags:
       - Signage
       operationId: PlaceOS::Api::Signage_fetch_static_media
@@ -46759,10 +46662,8 @@ paths:
     get:
       summary: Returns the samsung EMDX e-ink display manifest for the provided media
         item
-      description: 'Returns the samsung EMDX e-ink display manifest for the provided
-        media item
-
-        keeping URL short as samsung only supports ~250 chars for the manifest URL'
+      description: keeping URL short as samsung only supports ~250 chars for the manifest
+        URL
       tags: &1
       - Signage
       operationId: PlaceOS::Api::Signage_samsung_eink_manifest
@@ -46902,10 +46803,8 @@ paths:
     get:
       summary: Returns the samsung EMDX e-ink display manifest for the provided media
         item
-      description: 'Returns the samsung EMDX e-ink display manifest for the provided
-        media item
-
-        keeping URL short as samsung only supports ~250 chars for the manifest URL'
+      description: keeping URL short as samsung only supports ~250 chars for the manifest
+        URL
       tags: *1
       operationId: PlaceOS::Api::Signage_samsung_eink_manifest_without_expires_after
       parameters:
@@ -48765,10 +48664,8 @@ paths:
     get:
       summary: progress of an in-flight admin-consent flow, polled by the progress
         page.
-      description: 'progress of an in-flight admin-consent flow, polled by the progress
-        page.
-
-        The flow id is an unguessable capability token; the payload contains no
+      description: 'The flow id is an unguessable capability token; the payload contains
+        no
 
         secrets.'
       tags:
@@ -50175,11 +50072,8 @@ paths:
   /api/engine/v2/uploads/screenshot:
     post:
       summary: render a web page in a headless browser and store the image as an upload.
-      description: 'render a web page in a headless browser and store the image as
-        an upload.
-
-
-        waits for the network to go (almost) idle, web fonts to load and a frame
+      description: 'waits for the network to go (almost) idle, web fonts to load and
+        a frame
 
         to paint, then a further `settle` milliseconds for animations.
 
@@ -50422,11 +50316,8 @@ paths:
   /api/engine/v2/uploads/{id}/download:
     get:
       summary: proxy the data from the remote server
-      description: 'proxy the data from the remote server
-
-
-        this should not be used typically, it''s only useful for dumb devices and
-        firewall rules'
+      description: this should not be used typically, it's only useful for dumb devices
+        and firewall rules
       tags:
       - Uploads
       operationId: PlaceOS::Api::Uploads_download_proxy_file_contents
@@ -50537,13 +50428,130 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+  /api/engine/v2/uploads/{id}/image:
+    get:
+      summary: Fetches a JPEG, PNG, GIF or WebP by upload ID, up to 5 MiB, for image
+        inspection.
+      description: Uses the caller's upload access and returns the image directly
+        to MCP clients.
+      tags:
+      - Uploads
+      operationId: PlaceOS::Api::Uploads_fetch_image
+      parameters:
+      - name: id
+        in: path
+        description: upload id of the upload
+        example: uploads-XXX
+        required: true
+        schema:
+          type: string
+      - name: organisation_id
+        in: query
+        description: organisation selected for this REST request; all roles default
+          to the authenticated domain owner when omitted
+        example: 0192f1c4-7a6b-7c4d-9f3e-1a2b3c4d5e6f
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: "null"
+      - name: authority_id
+        in: query
+        description: target domain when an organisation has multiple domains
+        example: auth-12345
+        schema:
+          anyOf:
+          - type: "null"
+          - type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/-oPlaceOS.Api.ImagePayload-pNil-c'
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "504":
+          description: Gateway Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "406":
+          description: Not Acceptable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+        "408":
+          description: Request Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "415":
+          description: Unsupported Media Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
   /api/engine/v2/uploads/{id}/download/{api_key}/{inline}/{file_name}:
     get:
       summary: a traditional looking route for downloading files
-      description: 'a traditional looking route for downloading files
-
-
-        the API key route param can be Base64 encoded.'
+      description: the API key route param can be Base64 encoded.
       tags: &7
       - Uploads
       operationId: PlaceOS::Api::Uploads_download_simple_route
@@ -50677,10 +50685,7 @@ paths:
   /api/engine/v2/uploads/{id}/download/{api_key}/{inline}:
     get:
       summary: a traditional looking route for downloading files
-      description: 'a traditional looking route for downloading files
-
-
-        the API key route param can be Base64 encoded.'
+      description: the API key route param can be Base64 encoded.
       tags: *7
       operationId: PlaceOS::Api::Uploads_download_simple_route_without_file_name
       parameters:
@@ -50693,11 +50698,8 @@ paths:
   /api/engine/v2/uploads/{id}/edit:
     get:
       summary: obtain a signed request for each chunk of the file being uploaded.
-      description: 'obtain a signed request for each chunk of the file being uploaded.
-
-
-        once all parts are uploaded, you can obtain the final commit request by passing
-        `?part=finish`
+      description: 'once all parts are uploaded, you can obtain the final commit request
+        by passing `?part=finish`
 
         file_id is required except for the final finish request'
       tags:
@@ -51199,9 +51201,7 @@ paths:
   /api/engine/v2/proxy:
     get:
       summary: proxy the request to the provided URL, forwarding request headers
-      description: 'proxy the request to the provided URL, forwarding request headers
-
-        and streaming the remote content back to the client'
+      description: and streaming the remote content back to the client
       tags:
       - UrlProxy
       operationId: PlaceOS::Api::UrlProxy_proxy
@@ -51427,10 +51427,8 @@ paths:
     summary: Users of the platform, their profiles and permissions
     post:
       summary: Obtain a token to the current users SSO resources
-      description: 'Obtain a token to the current users SSO resources
-
-        this token is used for delegated access to things like MS Graph API or Google
-        API in the context of the user
+      description: 'this token is used for delegated access to things like MS Graph
+        API or Google API in the context of the user
 
         we only make this token available to the current user (admin users don''t
         have access)'
@@ -51545,9 +51543,8 @@ paths:
     summary: Users of the platform, their profiles and permissions
     post:
       summary: Obtain a token to the specified users SSO resources
-      description: 'Obtain a token to the specified users SSO resources
-
-        requires the PlaceOS ''users'' scope to be specified explicity for access'
+      description: requires the PlaceOS 'users' scope to be specified explicity for
+        access
       tags:
       - Users
       operationId: PlaceOS::Api::Users_user_resource_token
@@ -51664,9 +51661,7 @@ paths:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
     delete:
       summary: removes the saved resource token of a user
-      description: 'removes the saved resource token of a user
-
-        a new one can be obtained via SSO authentication'
+      description: a new one can be obtained via SSO authentication
       tags:
       - Users
       operationId: PlaceOS::Api::Users_delete_resource_token
@@ -52908,9 +52903,7 @@ paths:
     summary: Users of the platform, their profiles and permissions
     get:
       summary: Search User metadata with provided JSON Path query.
-      description: 'Search User metadata with provided JSON Path query.
-
-        query need to follow JSONPath query expression as described in
+      description: 'query need to follow JSONPath query expression as described in
 
         https://www.ietf.org/archive/id/draft-ietf-jsonpath-base-14.html'
       tags:
@@ -53165,9 +53158,8 @@ paths:
   /api/engine/v2/webrtc/guest_entry/{system_id}:
     post:
       summary: this route provides guest access to an anonymous chat room
-      description: 'this route provides guest access to an anonymous chat room
-
-        the guest participant details will be forwarded to any listening systems
+      description: 'the guest participant details will be forwarded to any listening
+        systems
 
         additional fields provided as part of the guest post will also be forwarded'
       tags:
@@ -53289,9 +53281,7 @@ paths:
   /api/engine/v2/webrtc/guest/exit:
     post:
       summary: Guest users should call this route when ending a call gracefully
-      description: 'Guest users should call this route when ending a call gracefully
-
-        it will remove the authentication token and close any open websockets'
+      description: it will remove the authentication token and close any open websockets
       tags:
       - WebRTC
       operationId: PlaceOS::Api::WebRTC_guest_exit
@@ -53398,9 +53388,7 @@ paths:
   /api/engine/v2/webrtc/kick/{user_id}/{session_id}:
     post:
       summary: Call ended for the user
-      description: 'Call ended for the user
-
-        similar to guest exit without the token expiration
+      description: 'similar to guest exit without the token expiration
 
         other members of the call will stop communicating with them'
       tags:
@@ -53642,9 +53630,7 @@ paths:
   /api/engine/v2/webrtc/transfer/{user_id}/{session_id}:
     post:
       summary: for authorised users to move people from one chat to another
-      description: 'for authorised users to move people from one chat to another
-
-        the body can be used to pass any custom connection details'
+      description: the body can be used to pass any custom connection details
       tags: &14
       - WebRTC
       operationId: PlaceOS::Api::WebRTC_transfer_guest
@@ -53778,9 +53764,7 @@ paths:
   /api/engine/v2/webrtc/transfer/{user_id}:
     post:
       summary: for authorised users to move people from one chat to another
-      description: 'for authorised users to move people from one chat to another
-
-        the body can be used to pass any custom connection details'
+      description: the body can be used to pass any custom connection details
       tags: *14
       operationId: PlaceOS::Api::WebRTC_transfer_guest_without_session_id
       requestBody: *15
@@ -53792,9 +53776,7 @@ paths:
   /api/engine/v2/webrtc/room/{system_id}:
     get:
       summary: this route provides the details of a public chat room
-      description: 'this route provides the details of a public chat room
-
-        it takes either the system `id` or `code` for a more friendly lookup'
+      description: it takes either the system `id` or `code` for a more friendly lookup
       tags:
       - WebRTC
       operationId: PlaceOS::Api::WebRTC_public_room
@@ -54365,10 +54347,7 @@ paths:
     post:
       summary: add a new zone. A child zone belongs to its parent's organisation;
         a
-      description: 'add a new zone. A child zone belongs to its parent''s organisation;
-        a
-
-        root zone belongs to the caller''s, or to the organisation a cluster
+      description: 'root zone belongs to the caller''s, or to the organisation a cluster
 
         admin names.'
       tags:
@@ -56903,6 +56882,12 @@ components:
           anyOf:
           - type: "null"
           - type: string
+        camera_feeds:
+          anyOf:
+          - type: "null"
+          - type: array
+            items:
+              $ref: '#/components/schemas/PlaceOS.Model.ControlSystem.CameraFeed'
         camera_snapshot_urls:
           anyOf:
           - type: "null"
@@ -57054,6 +57039,19 @@ components:
           type: boolean
       required:
       - update_triggers
+    PlaceOS.Api.ImagePayload:
+      type: object
+      properties:
+        type:
+          type: string
+        mimeType:
+          type: string
+        data:
+          type: string
+      required:
+      - type
+      - mimeType
+      - data
     PlaceOS.Model.Zone:
       type: object
       properties:
@@ -61214,6 +61212,16 @@ components:
       required:
       - name
       - zone_data
+    PlaceOS.Model.ControlSystem.CameraFeed:
+      type: object
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+      required:
+      - name
+      - url
     PlaceOS.Api.Llm.ProviderCapabilities:
       type: object
       properties:
@@ -62047,6 +62055,10 @@ components:
         type: string
     Bool:
       type: boolean
+    -oPlaceOS.Api.ImagePayload-pNil-c:
+      anyOf:
+      - $ref: '#/components/schemas/PlaceOS.Api.ImagePayload'
+      - type: "null"
     Hash-oString-nPlaceOS.Model.Metadata.Interface-c:
       type: object
       additionalProperties:
