@@ -56953,6 +56953,15 @@ components:
           anyOf:
           - type: boolean
           - type: "null"
+        sign_sync_zone_id:
+          anyOf:
+          - type: "null"
+          - type: string
+        sign_sync_index:
+          anyOf:
+          - type: integer
+            format: Int32
+          - type: "null"
         signage_last_seen:
           anyOf:
           - type: integer
@@ -57031,6 +57040,10 @@ components:
           - type: array
             items:
               $ref: '#/components/schemas/PlaceOS.Model.SignageTemplate.SystemTemplate'
+        sync:
+          anyOf:
+          - $ref: '#/components/schemas/PlaceOS.Api.Signage.Sync'
+          - type: "null"
         id:
           anyOf:
           - type: "null"
@@ -57131,6 +57144,10 @@ components:
           - type: array
             items:
               type: string
+        sign_layout:
+          anyOf:
+          - type: "null"
+          - type: string
         organisation_id:
           anyOf:
           - type: string
@@ -61222,6 +61239,60 @@ components:
       required:
       - name
       - url
+    PlaceOS.Api.Signage.Sync:
+      type: object
+      properties:
+        zone_id:
+          type: string
+          description: the zone describing the wall
+        layout:
+          type: array
+          description: 'the wall grid, one string per row: 1 is a display, 0 is empty
+            space'
+          items:
+            type: string
+        index:
+          type: integer
+          format: Int32
+          description: this display's index among the 1s in the layout, row by row,
+            left to right
+        column:
+          type: integer
+          format: Int32
+          description: this display's zero-based column in the layout
+        row:
+          type: integer
+          format: Int32
+          description: this display's zero-based row in the layout
+        columns:
+          type: integer
+          format: Int32
+          description: the number of columns in the layout
+        rows:
+          type: integer
+          format: Int32
+          description: the number of rows in the layout
+        effective_at:
+          type: integer
+          format: Int64
+          description: unix epoch (ms) the timeline described by this payload starts,
+            identical for every display in the wall
+      required:
+      - zone_id
+      - layout
+      - index
+      - column
+      - row
+      - columns
+      - rows
+      - effective_at
+      description: 'Video wall playback sync for a display that is part of a wall.
+
+        Every display in the wall receives the same `layout` and `effective_at`,
+
+        so each can independently work out what should be on screen and crop
+
+        its own region (`column`, `row`) of the wall.'
     PlaceOS.Api.Llm.ProviderCapabilities:
       type: object
       properties:

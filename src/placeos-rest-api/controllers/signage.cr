@@ -20,6 +20,62 @@ module PlaceOS::Api
 
     ###############################################################################################
 
+    # when this request started, captured as the controller is created (before
+    # authentication runs) so the Server-Timing duration covers the whole request
+    @request_started : Time::Instant = Time.instant
+
+    # Video wall playback sync for a display that is part of a wall.
+    # Every display in the wall receives the same `layout` and `effective_at`,
+    # so each can independently work out what should be on screen and crop
+    # its own region (`column`, `row`) of the wall.
+    struct Sync
+      include JSON::Serializable
+
+      @[JSON::Field(description: "the zone describing the wall")]
+      getter zone_id : String
+
+      @[JSON::Field(description: "the wall grid, one string per row: 1 is a display, 0 is empty space")]
+      getter layout : Array(String)
+
+      @[JSON::Field(description: "this display's index among the 1s in the layout, row by row, left to right")]
+      getter index : Int32
+
+      @[JSON::Field(description: "this display's zero-based column in the layout")]
+      getter column : Int32
+
+      @[JSON::Field(description: "this display's zero-based row in the layout")]
+      getter row : Int32
+
+      @[JSON::Field(description: "the number of columns in the layout")]
+      getter columns : Int32
+
+      @[JSON::Field(description: "the number of rows in the layout")]
+      getter rows : Int32
+
+      @[JSON::Field(converter: Time::EpochMillisConverter, type: "integer", format: "Int64", description: "unix epoch (ms) the timeline described by this payload starts, identical for every display in the wall")]
+      getter effective_at : Time
+
+      def initialize(@zone_id, @layout, @index, @column, @row, @effective_at)
+        @rows = @layout.size
+        @columns = @layout.first.size
+      end
+
+      # nil when the index doesn't land on a display in the layout
+      def self.build(zone : ::PlaceOS::Model::Zone, index : Int32, effective_at : Time) : Sync?
+        # an unset layout is a single display, every member mirrors the same content
+        layout = zone.sign_layout.presence.try(&.split('\n')) || ["1"]
+        seen = -1
+        layout.each_with_index do |cells, row|
+          cells.each_char_with_index do |cell, column|
+            next unless cell == '1'
+            seen += 1
+            return new(zone.id.as(String), layout, index, column, row, effective_at) if seen == index
+          end
+        end
+        nil
+      end
+    end
+
     # return all the details for displaying signage
     @[AC::Route::GET("/:system_id")]
     def display(
@@ -35,7 +91,8 @@ module PlaceOS::Api
       ensure_reach!(system)
       playlist_map = system.all_playlists
       template_mappings = signage_template_mappings(system)
-      etag, last_updated = signage_fingerprint(system, playlist_map, template_mappings)
+      sync_zone = system.sign_sync_zone_id.presence.try { |zone_id| ::PlaceOS::Model::Zone.find?(zone_id) }
+      etag, last_updated, content_updated = signage_fingerprint(system, playlist_map, template_mappings, sync_zone)
 
       # on the player, `?debug=` sets preview - considered production if this
       # is not configured at all.
@@ -54,6 +111,12 @@ module PlaceOS::Api
           Log.error(exception: error) { "error storing last seen" }
         end
       end
+
+      # headers for every response, 304s included. Shared caches must never
+      # answer for us, and players read Server-Timing on each poll to keep
+      # their clocks in step with the server
+      response.headers["Cache-Control"] = "private, no-cache"
+      set_server_timing
 
       # continue processing the request if the client has stale data
       if stale?(etag: etag, last_modified: last_updated)
@@ -128,10 +191,29 @@ module PlaceOS::Api
           system.signage_plugins = ::PlaceOS::Model::SignagePlugin.where(id: plugin_ids).to_a
         end
 
-        # ensure response caching is configured correctly
-        response.headers["Cache-Control"] = "no-cache"
+        if sync_zone
+          system.signage_sync = Sync.build(sync_zone, system.sign_sync_index, content_updated + SIGNAGE_SYNC_LEAD)
+        end
+
+        # the payload took time to assemble, refresh the server clock reading
+        set_server_timing
         system
       end
+    end
+
+    # Server-Timing: `proc` is the time spent handling the request and `clock`
+    # the server wall-clock time (unix ms) as the response is sent. Players use
+    # these with the Resource Timing of the poll to estimate the server clock,
+    # NTP style, which video walls need to keep playback in sync.
+    private def set_server_timing : Nil
+      elapsed = (Time.instant - @request_started).total_nanoseconds.to_i64 // 1_000
+      clock = Time.utc.to_unix_ns // 1_000
+      response.headers["Server-Timing"] = %(proc;dur=#{format_ms(elapsed)}, clock;desc="#{format_ms(clock)}")
+    end
+
+    # microseconds as milliseconds with 3 decimal places, without float rounding
+    private def format_ms(microseconds : Int) : String
+      "#{microseconds // 1_000}.#{(microseconds % 1_000).to_s.rjust(3, '0')}"
     end
 
     # Builds a virtual single-item playlist for one of a distribution playlist's
@@ -259,13 +341,23 @@ module PlaceOS::Api
     # which a max(updated_at) check can't see. Media items are covered
     # indirectly, editing or deleting one bumps the playlists and templates
     # referencing it. Last-Modified is the newest of the same timestamps.
+    #
+    # Also returns when the playlist content last changed: the newest playlist,
+    # latest revision and system zone timestamp. Displays in a video wall show
+    # the same content, so they share these rows and agree on the time. The
+    # system row and the sync zone are left out as they differ per display or
+    # only affect cropping, which applies without restarting the timeline.
     private def signage_fingerprint(
       system : ::PlaceOS::Model::ControlSystem,
       playlist_map : Hash(String, Array(String)),
       template_mappings : Array(::PlaceOS::Model::SignageTemplate::SystemTemplate),
-    ) : Tuple(String, Time)
+      sync_zone : ::PlaceOS::Model::Zone? = nil,
+    ) : Tuple(String, Time, Time)
       playlist_ids = playlist_map.values.flatten.uniq!
       template_ids = template_mappings.map(&.template_id.to_s).uniq!
+      system_zones = system.zones
+      zone_ids = system_zones
+      content_updated = Time::UNIX_EPOCH
 
       digest = Digest::SHA1.new
       # serialisation changes between releases must not be masked by a cached ETag
@@ -285,19 +377,32 @@ module PlaceOS::Api
         digest << mapping.id.to_s << mapping.template_id.to_s << updated.to_unix_ns.to_s
       end
 
+      # the wall layout (sync zone row) and the lead time shape the sync block
+      if sync_zone
+        zone_ids = (system_zones + [sync_zone.id.as(String)]).uniq!
+        digest << "sync" << SIGNAGE_SYNC_LEAD.total_milliseconds.to_i64.to_s
+      end
+
       ::PgORM::Database.connection do |db|
-        db.query_each(FINGERPRINT_SQL, args: [playlist_ids, system.zones, template_ids]) do |rs|
+        db.query_each(FINGERPRINT_SQL, args: [playlist_ids, zone_ids, template_ids]) do |rs|
           kind = rs.read(String)
           id = rs.read(String)
           updated = rs.read(Time)
           flag = rs.read(Bool)
           last_updated = updated if updated > last_updated
           digest << kind << id << updated.to_unix_ns.to_s << (flag ? "1" : "0")
+
+          content_row = case kind
+                        when "playlist", "revision" then true
+                        when "zone"                 then system_zones.includes?(id)
+                        else                             false
+                        end
+          content_updated = updated if content_row && updated > content_updated
         end
       end
 
       etag = %("#{digest.final.hexstring}")
-      {etag, last_updated}
+      {etag, last_updated, content_updated}
     end
 
     struct Metrics

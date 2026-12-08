@@ -239,6 +239,10 @@ module PlaceOS::Api
       # signage template schedules
       @[JSON::Field(key: "template_schedules")]
       property signage_template_schedules : Array(::PlaceOS::Model::SignageTemplate::SystemTemplate)? = nil
+
+      # video wall playback sync, only present for synchronised displays
+      @[JSON::Field(key: "sync")]
+      property signage_sync : ::PlaceOS::Api::Signage::Sync? = nil
     end
 
     ###############################################################################################

@@ -720,5 +720,201 @@ module PlaceOS::Api
         system.signage_last_seen.should be >= seen
       end
     end
+
+    describe "video wall sync" do
+      server_timing = ->(response : HTTP::Client::Response) do
+        header = response.headers["Server-Timing"]
+        match = /\Aproc;dur=(\d+\.\d{3}), clock;desc="(\d+\.\d{3})"\z/.match(header)
+        match.should_not be_nil
+        match = match.not_nil!
+        {match[1].to_f, match[2].to_f}
+      end
+
+      # a playlist with one approved item, mapped to a new zone
+      content_zone = -> do
+        revision = Model::Generator.revision
+        revision.items = [Model::Generator.item.save!.id.as(String)]
+        revision.approved = true
+        revision.save!
+        playlist = revision.playlist.as(Model::Playlist)
+
+        zone = Model::Generator.zone
+        zone.playlists = [playlist.id.as(String)]
+        zone.save!
+        {zone, playlist, revision}
+      end
+
+      wall_zone = ->(layout : String?) do
+        zone = Model::Generator.zone
+        zone.sign_layout = layout
+        zone.save!
+      end
+
+      display = ->(zones : Array(String), sync_zone : Model::Zone?, index : Int32) do
+        system = Model::Generator.control_system
+        system.signage = true
+        system.zones = zones
+        system.sign_sync_zone_id = sync_zone.try(&.id)
+        system.sign_sync_index = index
+        system.save!
+      end
+
+      fetch = ->(system : Model::ControlSystem, headers : HTTP::Headers) do
+        client.get(path: "#{Signage.base_route}/#{system.id}", headers: headers)
+      end
+
+      it "reports the server clock and disables shared caching on 200 and 304 responses" do
+        system = display.call([] of String, nil, 0)
+        headers = Spec::Authentication.headers
+
+        before = Time.utc.to_unix_ms
+        result = fetch.call(system, headers)
+        after = Time.utc.to_unix_ms
+        result.status_code.should eq 200
+        result.headers["Cache-Control"].should eq "private, no-cache"
+        duration, clock = server_timing.call(result)
+        duration.should be >= 0.0
+        clock.should be >= before.to_f
+        clock.should be <= (after + 1).to_f
+
+        headers["If-None-Match"] = result.headers["ETag"]
+        before = Time.utc.to_unix_ms
+        result = fetch.call(system, headers)
+        after = Time.utc.to_unix_ms
+        result.status_code.should eq 304
+        result.headers["Cache-Control"].should eq "private, no-cache"
+        duration, clock = server_timing.call(result)
+        duration.should be >= 0.0
+        clock.should be >= before.to_f
+        clock.should be <= (after + 1).to_f
+      end
+
+      it "omits the sync block for standalone displays" do
+        zone, _playlist, _revision = content_zone.call
+        system = display.call([zone.id.as(String)], nil, 0)
+
+        result = fetch.call(system, Spec::Authentication.headers)
+        result.status_code.should eq 200
+        JSON.parse(result.body).as_h.has_key?("sync").should be_false
+      end
+
+      it "describes each display's position in the wall and a shared start time" do
+        zone, playlist, revision = content_zone.call
+        zone_id = zone.id.as(String)
+        wall = wall_zone.call("111\n010\n111")
+        wall_id = wall.id.as(String)
+
+        # hourglass: index 0 top left, 3 the middle, 6 bottom right
+        first = display.call([zone_id], wall, 0)
+        middle = display.call([zone_id], wall, 3)
+        last = display.call([zone_id], wall, 6)
+
+        payloads = [first, middle, last].map { |system| JSON.parse(fetch.call(system, Spec::Authentication.headers).body) }
+
+        positions = payloads.map { |json| {json["sync"]["column"].as_i, json["sync"]["row"].as_i, json["sync"]["index"].as_i} }
+        positions.should eq [{0, 0, 0}, {1, 1, 3}, {2, 2, 6}]
+
+        payloads.each do |json|
+          sync = json["sync"]
+          sync["zone_id"].should eq wall_id
+          sync["layout"].should eq ["111", "010", "111"]
+          sync["columns"].should eq 3
+          sync["rows"].should eq 3
+        end
+
+        # content gathering is unchanged by sync membership
+        payloads.each_with_index do |json, i|
+          system_id = [first, middle, last][i].id.as(String)
+          json["playlist_mappings"].should eq({system_id => [] of String, zone_id => [playlist.id.as(String)]})
+        end
+
+        # every display shares the start time: newest content row plus the lead
+        content = [
+          Model::Playlist.find!(playlist.id.as(String)).updated_at,
+          Model::Playlist::Revision.find!(revision.id.as(String)).updated_at,
+          Model::Zone.find!(zone_id).updated_at,
+        ].max
+        expected = (content + SIGNAGE_SYNC_LEAD).to_unix_ms
+        payloads.map(&.["sync"]["effective_at"].as_i64).uniq!.should eq [expected]
+      end
+
+      it "treats a wall without a layout as a single mirrored display" do
+        wall = wall_zone.call(nil)
+        system = display.call([] of String, wall, 0)
+
+        sync = JSON.parse(fetch.call(system, Spec::Authentication.headers).body)["sync"]
+        sync["layout"].should eq ["1"]
+        {sync["column"], sync["row"], sync["columns"], sync["rows"]}.should eq({0, 0, 1, 1})
+      end
+
+      it "busts the ETag for layout and membership changes without restarting the timeline" do
+        zone, _playlist, _revision = content_zone.call
+        wall = wall_zone.call("11")
+        system = display.call([zone.id.as(String)], wall, 0)
+        headers = Spec::Authentication.headers
+
+        result = fetch.call(system, headers)
+        etag = result.headers["ETag"]
+        effective_at = JSON.parse(result.body)["sync"]["effective_at"]
+
+        cached = headers.dup
+        cached["If-None-Match"] = etag
+        fetch.call(system, cached).status_code.should eq 304
+
+        # the wall grows
+        wall.sign_layout = "11\n11"
+        wall.save!
+        result = fetch.call(system, cached)
+        result.status_code.should eq 200
+        result.headers["ETag"].should_not eq etag
+        etag = result.headers["ETag"]
+        sync = JSON.parse(result.body)["sync"]
+        sync["layout"].should eq ["11", "11"]
+        sync["effective_at"].should eq effective_at
+
+        # the display moves to the bottom right
+        cached["If-None-Match"] = etag
+        system.sign_sync_index = 3
+        system.save!
+        result = fetch.call(system, cached)
+        result.status_code.should eq 200
+        result.headers["ETag"].should_not eq etag
+        sync = JSON.parse(result.body)["sync"]
+        {sync["column"], sync["row"]}.should eq({1, 1})
+        sync["effective_at"].should eq effective_at
+
+        # leaving the wall drops the sync block
+        cached["If-None-Match"] = result.headers["ETag"]
+        system.sign_sync_zone_id = nil
+        system.sign_sync_index = 0
+        system.save!
+        result = fetch.call(system, cached)
+        result.status_code.should eq 200
+        JSON.parse(result.body).as_h.has_key?("sync").should be_false
+      end
+
+      it "moves the start time when the wall's content changes" do
+        zone, playlist, _revision = content_zone.call
+        wall = wall_zone.call("11")
+        left = display.call([zone.id.as(String)], wall, 0)
+        right = display.call([zone.id.as(String)], wall, 1)
+        headers = Spec::Authentication.headers
+
+        result = fetch.call(left, headers)
+        effective_at = JSON.parse(result.body)["sync"]["effective_at"].as_i64
+
+        # unchanged content keeps the same start time
+        JSON.parse(fetch.call(left, headers).body)["sync"]["effective_at"].as_i64.should eq effective_at
+
+        sleep 5.milliseconds
+        playlist.default_duration = 20_000
+        playlist.save!
+
+        starts = [left, right].map { |system| JSON.parse(fetch.call(system, headers).body)["sync"]["effective_at"].as_i64 }
+        starts.uniq!.size.should eq 1
+        starts.first.should be > effective_at
+        starts.first.should eq (Model::Playlist.find!(playlist.id.as(String)).updated_at + SIGNAGE_SYNC_LEAD).to_unix_ms
+      end
+    end
   end
 end

@@ -25,6 +25,15 @@ module PlaceOS::Api
   # https://developer.mozilla.org/en-US/docs/Web/API/RTCIceServer
   WEBRTC_DEFAULT_ICE_CONFIG = ENV["WEBRTC_DEFAULT_ICE_CONFIG"]? || {urls: "stun:stun.l.google.com:19302"}.to_json
 
+  # Signage video walls
+  ####################################################################################################
+
+  # How long after content last changed a synchronised display (video wall)
+  # starts its new timeline. Must exceed the player poll interval (60s) plus
+  # request timeouts, so every display in the wall has the change before it
+  # starts and they switch together.
+  SIGNAGE_SYNC_LEAD = (ENV["SIGNAGE_SYNC_LEAD_SECONDS"]? || "90").to_i.seconds
+
   # Signage AI image generation
   ####################################################################################################
 
