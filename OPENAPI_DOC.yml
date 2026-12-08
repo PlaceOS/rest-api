@@ -54212,6 +54212,15 @@ paths:
           - type: string
             format: uuid
           - type: "null"
+      - name: video_wall
+        in: query
+        description: 'true: only zones configured as a video wall (sign_layout set),
+          false: only zones that are not'
+        example: true
+        schema:
+          anyOf:
+          - type: boolean
+          - type: "null"
       - name: q
         in: query
         description: 'filters results by the given text: a record matches when any

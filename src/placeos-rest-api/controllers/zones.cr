@@ -166,6 +166,8 @@ module PlaceOS::Api
       descendants : Bool = false,
       @[AC::Param::Info(description: "only rows owned by this organisation (must be within reach)", example: "0192f1c4-7a6b-7c4d-9f3e-1a2b3c4d5e6f")]
       organisation_id : UUID? = nil,
+      @[AC::Param::Info(description: "true: only zones configured as a video wall (sign_layout set), false: only zones that are not", example: "true")]
+      video_wall : Bool? = nil,
     ) : Array(::PlaceOS::Model::Zone)
       group_zone_ids = nil
       if group_id
@@ -215,6 +217,13 @@ module PlaceOS::Api
           # Limit results to the children of these parents (OR logic)
           query = query.where(parent_id: parent_id)
         end
+      end
+
+      # Video walls are the zones with a sign_layout
+      case video_wall
+      in true  then query = query.where("(sign_layout IS NOT NULL AND sign_layout <> '')", [] of ::PgORM::Value)
+      in false then query = query.where("(sign_layout IS NULL OR sign_layout = '')", [] of ::PgORM::Value)
+      in nil
       end
 
       # Limit results to zones containing ALL of the passed tags

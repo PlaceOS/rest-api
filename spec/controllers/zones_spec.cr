@@ -31,6 +31,32 @@ module PlaceOS::Api
         child2.destroy
       end
 
+      it "filters by video wall configuration" do
+        tag = "wall-filter-#{Random.rand(1_000_000)}"
+        wall = Model::Generator.zone
+        wall.tags = Set{tag}
+        wall.sign_layout = "11\n11"
+        wall.save!
+        plain = Model::Generator.zone
+        plain.tags = Set{tag}
+        plain.save!
+
+        listed = ->(video_wall : String?) do
+          params = {"tags" => tag}
+          params["video_wall"] = video_wall if video_wall
+          result = client.get("#{Zones.base_route}?#{HTTP::Params.encode(params)}", headers: Spec::Authentication.headers)
+          result.success?.should be_true
+          Array(Hash(String, JSON::Any)).from_json(result.body).map(&.["id"].as_s).sort!
+        end
+
+        listed.call("true").should eq [wall.id.as(String)]
+        listed.call("false").should eq [plain.id.as(String)]
+        listed.call(nil).should eq [wall.id.as(String), plain.id.as(String)].sort!
+
+        wall.destroy
+        plain.destroy
+      end
+
       it "filters by multiple parent_ids (comma-separated)" do
         parent1 = Model::Generator.zone.save!
         parent2 = Model::Generator.zone.save!
