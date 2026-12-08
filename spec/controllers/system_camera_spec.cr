@@ -114,6 +114,23 @@ module PlaceOS::Api
       upstream.calls.should eq 0
     end
 
+    it "accepts any /proxy* device proxy path on this authority" do
+      headers = Spec::Authentication.headers
+      [
+        "https://localhost/proxy/crestron-nvx/10.0.0.8/snapshot",
+        "https://localhost/proxy/rhombus-cam/abc123/frame.jpg?size=640",
+        "https://localhost/proxy_camera/https/10.0.0.8/snapshot",
+      ].each do |url|
+        upstream = WebMock.stub(:get, url).to_return do
+          HTTP::Client::Response.new(200, body_io: IO::Memory.new(Base64.decode(HttpMocks::TINY_JPEG)))
+        end
+        system = create_system.call([{"Lobby", url}])
+
+        client.get(camera_path.call(system, "Lobby"), headers: headers).status_code.should eq 200
+        upstream.calls.should eq 1
+      end
+    end
+
     it "rejects untrusted origins and non-proxy paths before sending credentials" do
       headers = Spec::Authentication.headers
       [

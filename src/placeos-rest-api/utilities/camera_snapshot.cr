@@ -3,8 +3,9 @@ require "./image_payload"
 
 module PlaceOS::Api
   module CameraSnapshot
-    MAX_BYTES  = ImagePayload::MAX_BYTES
-    PROXY_PATH = %r{\A/proxy_[^/]+/https?/[^/]+(?:/.*)?\z}
+    MAX_BYTES = ImagePayload::MAX_BYTES
+    # Any device proxy route on the authority: /proxy_<name>/…, /proxy/<name>/…
+    PROXY_PATH = %r{\A/proxy}
 
     def self.fetch(url : String, authority_host : String, token : String) : {Bytes, String}
       uri = proxy_uri(url, authority_host)
