@@ -2,6 +2,7 @@
 
 ### Feat
 
+- **zones**: filter the zone list by video wall configuration
 - **signage**: video wall playback sync support
 - enforce tenancy and reconcile ownership
 - **uploads**: expose images to MCP clients
