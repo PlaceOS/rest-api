@@ -2,6 +2,7 @@
 
 ### Feat
 
+- **signage**: video wall playback sync support
 - enforce tenancy and reconcile ownership
 - **uploads**: expose images to MCP clients
 - **systems**: expose camera feeds and authenticated snapshots
