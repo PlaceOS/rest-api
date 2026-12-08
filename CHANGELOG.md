@@ -161,6 +161,7 @@
 
 ### Fix
 
+- **camera_snapshot**: accept any /proxy* device proxy path
 - **openapi**: align schemas with serialized fields ([#471](https://github.com/PlaceOS/rest-api/pull/471))
 - **openapi**: document Unix-second timestamps as integers ([#469](https://github.com/PlaceOS/rest-api/pull/469))
 - **group_users**: don't return sensitive fields ([#462](https://github.com/PlaceOS/rest-api/pull/462))
