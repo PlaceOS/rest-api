@@ -25,7 +25,7 @@ module PlaceOS::Api
     before_action :can_read_guest, only: [:show, :sys_zones, :camera]
 
     before_action :can_read, only: [:index, :find_by_email]
-    before_action :can_write, only: [:create, :update, :destroy, :remove_module, :start, :stop]
+    before_action :can_write, only: [:create, :update, :destroy, :add_module, :remove_module, :start, :stop]
 
     before_action :can_read_control, only: [:types, :functions, :state, :state_lookup]
     before_action :can_write_control, only: [:execute]
