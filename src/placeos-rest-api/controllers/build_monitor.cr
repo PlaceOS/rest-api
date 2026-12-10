@@ -4,7 +4,9 @@ require "placeos-driver/proxy/system"
 require "./application"
 
 module PlaceOS::Api
-  @[AC::MCP(hide: true)]
+  # Driver compilation jobs run by the build service on each core node.
+  # Exposed as an MCP toolbox so agents can see whether a driver is still
+  # compiling and read the errors that stopped a driver from compiling.
   class BuildMonitor < Application
     base "/api/engine/v2/build/"
 
@@ -19,6 +21,8 @@ module PlaceOS::Api
 
     ###############################################################################################
 
+    # lists the driver compilation jobs in the given state, including the
+    # driver, repository, commit and the compiler error message when a build fails
     @[AC::Route::GET("/monitor")]
     def monitor(
       @[AC::Param::Info(name: "state", description: "state of job to return. One of [pending,running,cancelled error,done]. Defaults to 'pending'", example: "pending")]
@@ -32,6 +36,7 @@ module PlaceOS::Api
       end
     end
 
+    # cancels a pending or running driver compilation job
     @[AC::Route::DELETE("/cancel/:job")]
     def cancel(
       @[AC::Param::Info(name: "job", description: "ID of previously submitted compilation job")]

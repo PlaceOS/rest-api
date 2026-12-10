@@ -8894,7 +8894,15 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
   /api/engine/v2/build/monitor:
+    summary: Driver compilation jobs run by the build service on each core node.
+    description: 'Exposed as an MCP toolbox so agents can see whether a driver is
+      still
+
+      compiling and read the errors that stopped a driver from compiling.'
     get:
+      summary: lists the driver compilation jobs in the given state, including the
+      description: driver, repository, commit and the compiler error message when
+        a build fails
       tags:
       - BuildMonitor
       operationId: PlaceOS::Api::BuildMonitor_monitor
@@ -9010,7 +9018,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
   /api/engine/v2/build/cancel/{job}:
+    summary: Driver compilation jobs run by the build service on each core node.
+    description: 'Exposed as an MCP toolbox so agents can see whether a driver is
+      still
+
+      compiling and read the errors that stopped a driver from compiling.'
     delete:
+      summary: cancels a pending or running driver compilation job
       tags:
       - BuildMonitor
       operationId: PlaceOS::Api::BuildMonitor_cancel

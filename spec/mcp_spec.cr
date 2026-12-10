@@ -120,10 +120,13 @@ module PlaceOS::Api
       description = ActionController::MCPServer.description
       controllers = description.toolboxes.map(&.controller)
       {Root, MQTT, PushNotifications, Webhook, TenantConsent, UrlProxy, PublicEvents, Signage,
-       Flux, WebRTC, ChatGPT, ChatGPT::Plugin, BuildMonitor, SignageAI}.each do |hidden|
+       Flux, WebRTC, ChatGPT, ChatGPT::Plugin, SignageAI}.each do |hidden|
         controllers.should_not contain hidden.name
       end
       controllers.should contain Systems.name
+      controllers.should contain BuildMonitor.name
+      description.tool?("build_monitor_monitor").not_nil![1].read_only?.should be_true
+      description.tool?("build_monitor_cancel").not_nil![1].read_only?.should be_false
 
       description.tool?("short_url_redirect").should be_nil
       description.tool?("domains_lookup").should be_nil
