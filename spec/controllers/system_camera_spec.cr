@@ -185,6 +185,101 @@ module PlaceOS::Api
       result.body.should contain "larger than"
     end
 
+    describe "feeds on the device proxy routes" do
+      localhost = -> { Model::Authority.find_by_domain("localhost").not_nil! }
+      jpeg_response = -> {
+        HTTP::Client::Response.new(200, headers: HTTP::Headers{"Content-Type" => "image/jpeg"}, body_io: IO::Memory.new(Base64.decode(HttpMocks::TINY_JPEG)))
+      }
+      create_proxy = -> {
+        Spec::Authentication.headers
+        row = Model::DeviceProxy.new
+        row.authority_id = localhost.call.id.as(String)
+        row.slug = "camera-#{Random.new.hex(4)}"
+        row.name = "Camera"
+        row.auth_type = Model::DeviceProxy::AuthType::Basic
+        row.secrets_json = {"username" => JSON::Any.new("cam"), "password" => JSON::Any.new("pass")}
+        row.save!
+      }
+
+      it "fetches in process with the device proxy's credentials, not the caller's" do
+        proxy = create_proxy.call
+        headers = Spec::Authentication.headers
+        feeds = [
+          "https://localhost/api/engine/v2/proxy/device/#{proxy.slug}/https/10.0.0.8/snapshot.jpg?size=640",
+          "https://localhost/api/engine/v2/proxy/image/#{proxy.slug}/https/10.0.0.8/snapshot.jpg?size=640",
+        ]
+        upstream = WebMock.stub(:get, "https://10.0.0.8/snapshot.jpg?size=640").to_return do |request|
+          request.headers["Authorization"].should eq "Basic #{Base64.strict_encode("cam:pass")}"
+          request.headers["Cookie"]?.should be_nil
+          jpeg_response.call
+        end
+        # nothing goes back out through this domain
+        loopback = WebMock.stub(:get, /localhost/)
+
+        feeds.each do |url|
+          system = create_system.call([{"Lobby", url}])
+          result = client.get(camera_path.call(system, "Lobby"), headers: headers)
+          result.status_code.should eq 200
+          JSON.parse(result.body).should eq JSON.parse({type: "image", mimeType: "image/jpeg", data: HttpMocks::TINY_JPEG}.to_json)
+        end
+        upstream.calls.should eq 2
+        loopback.calls.should eq 0
+      end
+
+      it "applies the device proxy access rules" do
+        proxy = create_proxy.call
+        upstream = WebMock.stub(:get, "https://10.0.0.8/snap").to_return { jpeg_response.call }
+        system = create_system.call([{"Lobby", "https://localhost/api/engine/v2/proxy/image/#{proxy.slug}/https/10.0.0.8/snap"}])
+        path = camera_path.call(system, "Lobby")
+
+        user = Model::Generator.user(localhost.call, support: false, admin: false).save!
+        headers = Spec::Tenancy.headers(user)
+        client.get(path, headers: headers).status_code.should eq 403
+        upstream.calls.should eq 0
+
+        group = Model::Generator.group(authority: localhost.call, subsystems: ["support"]).save!
+        Model::Generator.group_user(user: user, group: group, permissions: Model::Permissions::Read).save!
+        Model::Generator.group_zone(group: group, zone: Model::Generator.zone.save!, permissions: Model::Permissions::Read).save!
+        client.get(path, headers: headers).status_code.should eq 200
+
+        guest = Spec::Authentication.headers(sys_admin: false, support: false, scope: [Model::UserJWT::Scope::GUEST])
+        client.get(path, headers: guest).status_code.should eq 403
+        upstream.calls.should eq 1
+      end
+
+      it "works with an API key, which has no JWT to forward" do
+        proxy = create_proxy.call
+        upstream = WebMock.stub(:get, "https://10.0.0.8/snap").to_return { jpeg_response.call }
+        system = create_system.call([{"Lobby", "https://localhost/api/engine/v2/proxy/device/#{proxy.slug}/https/10.0.0.8/snap"}])
+
+        user, _ = Spec::Authentication.authentication
+        key = Model::ApiKey.new(name: "camera-#{Random.new.hex(4)}")
+        key.user = user
+        key.permissions = Model::UserJWT::Permissions::Admin
+        key.x_api_key
+        key.save!
+
+        result = client.get(camera_path.call(system, "Lobby"), headers: HTTP::Headers{"Host" => "localhost", "X-API-Key" => key.x_api_key.not_nil!})
+        result.status_code.should eq 200
+        upstream.calls.should eq 1
+      end
+
+      it "returns 404 for an unknown slug and leaves other hosts to the legacy check" do
+        headers = Spec::Authentication.headers
+        missing = create_system.call([{"Lobby", "https://localhost/api/engine/v2/proxy/image/missing/https/10.0.0.8/snap"}])
+        client.get(camera_path.call(missing, "Lobby"), headers: headers).status_code.should eq 404
+
+        proxy = create_proxy.call
+        elsewhere = "https://other.example/api/engine/v2/proxy/image/#{proxy.slug}/https/10.0.0.8/snap"
+        outbound = WebMock.stub(:get, elsewhere)
+        device = WebMock.stub(:get, "https://10.0.0.8/snap")
+        system = create_system.call([{"Lobby", elsewhere}])
+        client.get(camera_path.call(system, "Lobby"), headers: headers).status_code.should eq 502
+        outbound.calls.should eq 0
+        device.calls.should eq 0
+      end
+    end
+
     it "returns a gateway timeout when the camera proxy times out" do
       WebMock.stub(:get, proxy_url).to_return { raise IO::TimeoutError.new("camera proxy timed out") }
       system = create_system.call([{"Lobby", proxy_url}])

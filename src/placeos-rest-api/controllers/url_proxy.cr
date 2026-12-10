@@ -67,7 +67,9 @@ module PlaceOS::Api
     # Device proxies hand out stored device credentials, so they are limited to
     # admins, support and "support" subsystem users. Proxies have no zones, a
     # support grant on any zone is enough: Read for GET, Operate otherwise.
-    @[AC::Route::Filter(:before_action, only: [:device, :fetch_image])]
+    #
+    # `device_image` runs these itself, so `Systems#camera` gets the same checks.
+    @[AC::Route::Filter(:before_action, only: [:device])]
     protected def check_device_proxy_access
       read_only = request.method.in?("GET", "HEAD")
       if read_only
@@ -86,7 +88,7 @@ module PlaceOS::Api
       raise Error::Forbidden.new unless allowed
     end
 
-    @[AC::Route::Filter(:before_action, only: [:device, :fetch_image])]
+    @[AC::Route::Filter(:before_action, only: [:device])]
     protected def find_device_proxy(
       @[AC::Param::Info(description: "the device proxy slug, unique within this domain", example: "sony-cam")]
       slug : String,
@@ -141,6 +143,8 @@ module PlaceOS::Api
     @[AC::MCP(hide: false, behaviour: :read_only)]
     @[AC::Route::GET("/image/:slug/:scheme/:host/*:path")]
     def fetch_image(
+      @[AC::Param::Info(description: "the device proxy slug, unique within this domain", example: "sony-cam")]
+      slug : String,
       @[AC::Param::Info(description: "the device protocol, http or https", example: "https")]
       scheme : String,
       @[AC::Param::Info(description: "the device address, with an optional port", example: "192.168.1.50")]
@@ -148,8 +152,19 @@ module PlaceOS::Api
       @[AC::Param::Info(description: "the path of the image on the device", example: "axis-cgi/jpg/image.cgi")]
       path : String = "",
     ) : ImagePayload?
+      bytes, mime_type = device_image(slug, scheme, host, path, request.query)
+      respond_with_image(bytes, mime_type)
+    end
+
+    # The image `fetch_image` returns, with the same access checks, without
+    # rendering it. `Systems#camera` calls this for feeds on the image or
+    # device routes: `UrlProxy.new(context, :fetch_image).device_image(...)`
+    def device_image(slug : String, scheme : String, host : String, path : String, query : String?) : {Bytes, String}
+      check_device_proxy_access
+      find_device_proxy(slug)
+
       headers = HTTP::Headers{"Accept" => "image/jpeg, image/png, image/gif, image/webp"}
-      upstream = DeviceProxyRequest.new(device_proxy, "GET", scheme, host, upstream_path(path), request.query, headers)
+      upstream = DeviceProxyRequest.new(device_proxy, "GET", scheme, host, upstream_path(path), query, headers)
 
       bytes = Bytes.empty
       upstream.perform do |upstream_response|
@@ -165,8 +180,25 @@ module PlaceOS::Api
 
       mime_type = ImagePayload.mime_type(bytes)
       raise Error::BadGateway.new("device did not return a JPEG, PNG, GIF or WebP image") unless mime_type
-      respond_with_image(bytes, mime_type)
+      {bytes, mime_type}
     end
+
+    # The device proxy a camera feed URL points at, as `device_image` arguments:
+    # `{slug, scheme, host, path, query}`. The URL must be HTTPS on
+    # `authority_host` and use the device or image route. Nil otherwise.
+    def self.device_image_target(url : String, authority_host : String?) : {String, String, String, String, String?}?
+      uri = URI.parse(url)
+      return unless uri.scheme == "https" && uri.host.try(&.downcase) == authority_host.try(&.downcase)
+      return unless uri.port.in?(nil, 443) && uri.user.nil? && uri.password.nil?
+
+      match = DEVICE_IMAGE_TARGET.match(uri.path)
+      return unless match
+      {URI.decode(match[1]), URI.decode(match[2]), URI.decode(match[3]), match[4]? || "", uri.query.presence}
+    rescue URI::Error | ArgumentError
+      nil
+    end
+
+    DEVICE_IMAGE_TARGET = %r{\A#{Regex.escape(base_route.rstrip('/'))}/(?:device|image)/([^/]+)/([^/]+)/([^/]+)(?:/(.*))?\z}
 
     # The router passes the glob through raw when it contains an escape and
     # decoded otherwise (and MCP calls are always decoded)

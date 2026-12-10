@@ -2,6 +2,7 @@ require "placeos-core-client"
 require "placeos-driver/proxy/system"
 
 require "./application"
+require "./url_proxy"
 require "./modules"
 require "./settings"
 require "../websocket"
@@ -430,7 +431,8 @@ module PlaceOS::Api
       end
     end
 
-    # Fetches a JPEG or PNG snapshot from the first camera feed with this exact name.
+    # Fetches a snapshot from the first camera feed with this exact name.
+    # Feeds on the device proxy routes return a JPEG, PNG, GIF or WebP, others a JPEG or PNG.
     @[AC::Route::GET("/:sys_id/camera/:name")]
     def camera(
       @[AC::Param::Info(description: "the exact camera feed name from the system's camera_feeds. Use %20 or + for a space and %2B for a literal plus.", example: "Front")]
@@ -440,9 +442,6 @@ module PlaceOS::Api
         raise Error::Forbidden.new
       end
 
-      token = acquire_token unless api_key
-      raise Error::Unauthorized.new("a Bearer JWT is required for camera snapshots") unless token
-
       # Decode the raw segment when it contains a form-encoded space so %2B stays literal.
       encoded_name = request.path.rstrip('/').rpartition('/').last
       name = URI.decode_www_form(encoded_name) if encoded_name.includes?('+')
@@ -450,6 +449,17 @@ module PlaceOS::Api
       raise Error::NotFound.new("camera feed not found") unless feed
 
       authority = current_authority.not_nil!
+
+      # Feeds on this domain's device proxy routes are fetched in process, with
+      # the device proxy's own access checks
+      if target = UrlProxy.device_image_target(feed.url, authority.domain)
+        bytes, mime_type = UrlProxy.new(context, :fetch_image).device_image(*target)
+        return respond_with_image(bytes, mime_type)
+      end
+
+      # Anything else goes through the legacy external proxy with the caller's JWT
+      token = acquire_token unless api_key
+      raise Error::Unauthorized.new("a Bearer JWT is required for camera snapshots") unless token
       bytes, mime_type = CameraSnapshot.fetch(feed.url, authority.domain, token)
       respond_with_image(bytes, mime_type)
     end
