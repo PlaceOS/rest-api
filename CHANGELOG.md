@@ -2,6 +2,7 @@
 
 ### Feat
 
+- **systems**: fetch camera feeds on device proxy routes in process
 - **device_proxy**: add proxy support
 - **build_monitor**: expose as an MCP toolbox
 - **zones**: filter the zone list by video wall configuration
