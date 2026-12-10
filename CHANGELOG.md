@@ -2,6 +2,7 @@
 
 ### Feat
 
+- **build_monitor**: expose as an MCP toolbox
 - **zones**: filter the zone list by video wall configuration
 - **signage**: video wall playback sync support
 - enforce tenancy and reconcile ownership
