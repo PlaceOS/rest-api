@@ -10528,6 +10528,761 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+  /api/engine/v2/device_proxies:
+    summary: 'Device proxy definitions: how to authenticate against an AV/IoT device
+      or'
+    description: 'vendor API, addressed by a slug that is unique within the domain.
+      Used by
+
+      `/api/engine/v2/proxy/device/:slug/...` and `/api/engine/v2/proxy/image/:slug/...`
+
+
+      sys_admin writes, support reads. Responses never carry the secrets, only
+
+      their keys, so every route renders `as_json` rather than the row.'
+    get:
+      summary: list the device proxies of this domain
+      tags:
+      - DeviceProxies
+      operationId: PlaceOS::Api::DeviceProxies_index
+      parameters:
+      - name: q
+        in: query
+        description: 'filters results by the given text: a record matches when any
+          word matches its searchable fields as a whole word, and the last word also
+          matches as a prefix (search as you type)'
+        schema:
+          type: string
+      - name: limit
+        in: query
+        description: the maximum number of results to return
+        example: 10000
+        schema:
+          type: integer
+          format: UInt32
+      - name: offset
+        in: query
+        description: the starting offset of the result set, used to implement pagination
+        schema:
+          type: integer
+          format: UInt32
+      - name: ref
+        in: query
+        description: deprecated, ignored — pagination follows the `Link` header's
+          offset
+        schema:
+          anyOf:
+          - type: "null"
+          - type: string
+      - name: fields
+        in: query
+        description: deprecated, ignored — search covers the resource's indexed fields
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: string
+      - name: organisation_id
+        in: query
+        description: organisation selected for this REST request; all roles default
+          to the authenticated domain owner when omitted
+        example: 0192f1c4-7a6b-7c4d-9f3e-1a2b3c4d5e6f
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: "null"
+      - name: authority_id
+        in: query
+        description: target domain when an organisation has multiple domains
+        example: auth-12345
+        schema:
+          anyOf:
+          - type: "null"
+          - type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NamedTuple-oid-u00003A-u000020String-pNil-nauthority_id-u00003A-u000020String-nslug-u00003A-u000020String-nname-u00003A-u000020String-ndescription-u00003A-u000020String-nauth_type-u00003A-u000020String-nsecret_keys-u00003A-u000020Array-oString-c-nscript-u00003A-u000020String-pNil-nverify_tls-u00003A-u000020Bool-ncreated_at-u00003A-u000020Int64-nupdated_at-u00003A-u000020Int64-c'
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "504":
+          description: Gateway Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "406":
+          description: Not Acceptable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+        "408":
+          description: Request Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "415":
+          description: Unsupported Media Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+    post:
+      summary: add a device proxy to this domain
+      tags:
+      - DeviceProxies
+      operationId: PlaceOS::Api::DeviceProxies_create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceOS.Api.DeviceProxies.DeviceProxyParams'
+        required: true
+      parameters:
+      - name: organisation_id
+        in: query
+        description: organisation selected for this REST request; all roles default
+          to the authenticated domain owner when omitted
+        example: 0192f1c4-7a6b-7c4d-9f3e-1a2b3c4d5e6f
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: "null"
+      - name: authority_id
+        in: query
+        description: target domain when an organisation has multiple domains
+        example: auth-12345
+        schema:
+          anyOf:
+          - type: "null"
+          - type: string
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NamedTuple-oid-u00003A-u000020String-pNil-nauthority_id-u00003A-u000020String-nslug-u00003A-u000020String-nname-u00003A-u000020String-ndescription-u00003A-u000020String-nauth_type-u00003A-u000020String-nsecret_keys-u00003A-u000020Array-oString-c-nscript-u00003A-u000020String-pNil-nverify_tls-u00003A-u000020Bool-ncreated_at-u00003A-u000020Int64-nupdated_at-u00003A-u000020Int64-c'
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "504":
+          description: Gateway Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "406":
+          description: Not Acceptable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+        "408":
+          description: Request Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "415":
+          description: Unsupported Media Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+  /api/engine/v2/device_proxies/{id}:
+    summary: 'Device proxy definitions: how to authenticate against an AV/IoT device
+      or'
+    description: 'vendor API, addressed by a slug that is unique within the domain.
+      Used by
+
+      `/api/engine/v2/proxy/device/:slug/...` and `/api/engine/v2/proxy/image/:slug/...`
+
+
+      sys_admin writes, support reads. Responses never carry the secrets, only
+
+      their keys, so every route renders `as_json` rather than the row.'
+    get:
+      summary: show a device proxy
+      tags:
+      - DeviceProxies
+      operationId: PlaceOS::Api::DeviceProxies_show
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: organisation_id
+        in: query
+        description: organisation selected for this REST request; all roles default
+          to the authenticated domain owner when omitted
+        example: 0192f1c4-7a6b-7c4d-9f3e-1a2b3c4d5e6f
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: "null"
+      - name: authority_id
+        in: query
+        description: target domain when an organisation has multiple domains
+        example: auth-12345
+        schema:
+          anyOf:
+          - type: "null"
+          - type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NamedTuple-oid-u00003A-u000020String-pNil-nauthority_id-u00003A-u000020String-nslug-u00003A-u000020String-nname-u00003A-u000020String-ndescription-u00003A-u000020String-nauth_type-u00003A-u000020String-nsecret_keys-u00003A-u000020Array-oString-c-nscript-u00003A-u000020String-pNil-nverify_tls-u00003A-u000020Bool-ncreated_at-u00003A-u000020Int64-nupdated_at-u00003A-u000020Int64-c'
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "504":
+          description: Gateway Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "406":
+          description: Not Acceptable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+        "408":
+          description: Request Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "415":
+          description: Unsupported Media Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+    put:
+      summary: update a device proxy, fields left out are kept
+      tags:
+      - DeviceProxies
+      operationId: PlaceOS::Api::DeviceProxies_update
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceOS.Api.DeviceProxies.DeviceProxyParams'
+        required: true
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: organisation_id
+        in: query
+        description: organisation selected for this REST request; all roles default
+          to the authenticated domain owner when omitted
+        example: 0192f1c4-7a6b-7c4d-9f3e-1a2b3c4d5e6f
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: "null"
+      - name: authority_id
+        in: query
+        description: target domain when an organisation has multiple domains
+        example: auth-12345
+        schema:
+          anyOf:
+          - type: "null"
+          - type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NamedTuple-oid-u00003A-u000020String-pNil-nauthority_id-u00003A-u000020String-nslug-u00003A-u000020String-nname-u00003A-u000020String-ndescription-u00003A-u000020String-nauth_type-u00003A-u000020String-nsecret_keys-u00003A-u000020Array-oString-c-nscript-u00003A-u000020String-pNil-nverify_tls-u00003A-u000020Bool-ncreated_at-u00003A-u000020Int64-nupdated_at-u00003A-u000020Int64-c'
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "504":
+          description: Gateway Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "406":
+          description: Not Acceptable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+        "408":
+          description: Request Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "415":
+          description: Unsupported Media Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+    delete:
+      summary: remove a device proxy
+      tags:
+      - DeviceProxies
+      operationId: PlaceOS::Api::DeviceProxies_destroy
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: organisation_id
+        in: query
+        description: organisation selected for this REST request; all roles default
+          to the authenticated domain owner when omitted
+        example: 0192f1c4-7a6b-7c4d-9f3e-1a2b3c4d5e6f
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: "null"
+      - name: authority_id
+        in: query
+        description: target domain when an organisation has multiple domains
+        example: auth-12345
+        schema:
+          anyOf:
+          - type: "null"
+          - type: string
+      responses:
+        "202":
+          description: Accepted
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "504":
+          description: Gateway Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "406":
+          description: Not Acceptable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+        "408":
+          description: Request Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "415":
+          description: Unsupported Media Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+    patch:
+      summary: update a device proxy, fields left out are kept
+      tags:
+      - DeviceProxies
+      operationId: PlaceOS::Api::DeviceProxies_update_2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceOS.Api.DeviceProxies.DeviceProxyParams'
+        required: true
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: organisation_id
+        in: query
+        description: organisation selected for this REST request; all roles default
+          to the authenticated domain owner when omitted
+        example: 0192f1c4-7a6b-7c4d-9f3e-1a2b3c4d5e6f
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: "null"
+      - name: authority_id
+        in: query
+        description: target domain when an organisation has multiple domains
+        example: auth-12345
+        schema:
+          anyOf:
+          - type: "null"
+          - type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NamedTuple-oid-u00003A-u000020String-pNil-nauthority_id-u00003A-u000020String-nslug-u00003A-u000020String-nname-u00003A-u000020String-ndescription-u00003A-u000020String-nauth_type-u00003A-u000020String-nsecret_keys-u00003A-u000020Array-oString-c-nscript-u00003A-u000020String-pNil-nverify_tls-u00003A-u000020Bool-ncreated_at-u00003A-u000020Int64-nupdated_at-u00003A-u000020Int64-c'
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "504":
+          description: Gateway Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "406":
+          description: Not Acceptable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+        "408":
+          description: Request Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "415":
+          description: Unsupported Media Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
   /api/engine/v2/domains:
     summary: Domains (authorities), the tenants of this PlaceOS instance and their
       configuration
@@ -51326,6 +52081,958 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+  /api/engine/v2/proxy/device/{slug}/{scheme}/{host}/{path}:
+    get:
+      summary: Proxies the request to a device, authenticating with the device proxy's
+      description: 'stored credentials. The status, headers and body are streamed
+        back.
+
+        Request headers are forwarded, less the caller''s PlaceOS credentials.'
+      tags: &14
+      - UrlProxy
+      operationId: PlaceOS::Api::UrlProxy_device
+      parameters:
+      - &15
+        name: slug
+        in: path
+        description: the device proxy slug, unique within this domain
+        example: sony-cam
+        required: true
+        schema:
+          type: string
+      - &16
+        name: scheme
+        in: path
+        description: the device protocol, http or https
+        example: https
+        required: true
+        schema:
+          type: string
+      - &17
+        name: host
+        in: path
+        description: the device address, with an optional port
+        example: 192.168.1.50:8443
+        required: true
+        schema:
+          type: string
+      - name: path
+        in: path
+        description: the path on the device
+        example: axis-cgi/jpg/image.cgi
+        required: true
+        schema:
+          type: string
+      - &18
+        name: organisation_id
+        in: query
+        description: organisation selected for this REST request; all roles default
+          to the authenticated domain owner when omitted
+        example: 0192f1c4-7a6b-7c4d-9f3e-1a2b3c4d5e6f
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: "null"
+      - &19
+        name: authority_id
+        in: query
+        description: target domain when an organisation has multiple domains
+        example: auth-12345
+        schema:
+          anyOf:
+          - type: "null"
+          - type: string
+      responses: &20
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "504":
+          description: Gateway Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "406":
+          description: Not Acceptable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+        "408":
+          description: Request Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "415":
+          description: Unsupported Media Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+    put:
+      summary: Proxies the request to a device, authenticating with the device proxy's
+      description: 'stored credentials. The status, headers and body are streamed
+        back.
+
+        Request headers are forwarded, less the caller''s PlaceOS credentials.'
+      tags: &21
+      - UrlProxy
+      operationId: PlaceOS::Api::UrlProxy_device_3
+      parameters:
+      - &22
+        name: slug
+        in: path
+        description: the device proxy slug, unique within this domain
+        example: sony-cam
+        required: true
+        schema:
+          type: string
+      - &23
+        name: scheme
+        in: path
+        description: the device protocol, http or https
+        example: https
+        required: true
+        schema:
+          type: string
+      - &24
+        name: host
+        in: path
+        description: the device address, with an optional port
+        example: 192.168.1.50:8443
+        required: true
+        schema:
+          type: string
+      - name: path
+        in: path
+        description: the path on the device
+        example: axis-cgi/jpg/image.cgi
+        required: true
+        schema:
+          type: string
+      - &25
+        name: organisation_id
+        in: query
+        description: organisation selected for this REST request; all roles default
+          to the authenticated domain owner when omitted
+        example: 0192f1c4-7a6b-7c4d-9f3e-1a2b3c4d5e6f
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: "null"
+      - &26
+        name: authority_id
+        in: query
+        description: target domain when an organisation has multiple domains
+        example: auth-12345
+        schema:
+          anyOf:
+          - type: "null"
+          - type: string
+      responses: &27
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "504":
+          description: Gateway Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "406":
+          description: Not Acceptable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+        "408":
+          description: Request Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "415":
+          description: Unsupported Media Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+    post:
+      summary: Proxies the request to a device, authenticating with the device proxy's
+      description: 'stored credentials. The status, headers and body are streamed
+        back.
+
+        Request headers are forwarded, less the caller''s PlaceOS credentials.'
+      tags: &28
+      - UrlProxy
+      operationId: PlaceOS::Api::UrlProxy_device_2
+      parameters:
+      - &29
+        name: slug
+        in: path
+        description: the device proxy slug, unique within this domain
+        example: sony-cam
+        required: true
+        schema:
+          type: string
+      - &30
+        name: scheme
+        in: path
+        description: the device protocol, http or https
+        example: https
+        required: true
+        schema:
+          type: string
+      - &31
+        name: host
+        in: path
+        description: the device address, with an optional port
+        example: 192.168.1.50:8443
+        required: true
+        schema:
+          type: string
+      - name: path
+        in: path
+        description: the path on the device
+        example: axis-cgi/jpg/image.cgi
+        required: true
+        schema:
+          type: string
+      - &32
+        name: organisation_id
+        in: query
+        description: organisation selected for this REST request; all roles default
+          to the authenticated domain owner when omitted
+        example: 0192f1c4-7a6b-7c4d-9f3e-1a2b3c4d5e6f
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: "null"
+      - &33
+        name: authority_id
+        in: query
+        description: target domain when an organisation has multiple domains
+        example: auth-12345
+        schema:
+          anyOf:
+          - type: "null"
+          - type: string
+      responses: &34
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "504":
+          description: Gateway Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "406":
+          description: Not Acceptable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+        "408":
+          description: Request Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "415":
+          description: Unsupported Media Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+    delete:
+      summary: Proxies the request to a device, authenticating with the device proxy's
+      description: 'stored credentials. The status, headers and body are streamed
+        back.
+
+        Request headers are forwarded, less the caller''s PlaceOS credentials.'
+      tags: &35
+      - UrlProxy
+      operationId: PlaceOS::Api::UrlProxy_device_5
+      parameters:
+      - &36
+        name: slug
+        in: path
+        description: the device proxy slug, unique within this domain
+        example: sony-cam
+        required: true
+        schema:
+          type: string
+      - &37
+        name: scheme
+        in: path
+        description: the device protocol, http or https
+        example: https
+        required: true
+        schema:
+          type: string
+      - &38
+        name: host
+        in: path
+        description: the device address, with an optional port
+        example: 192.168.1.50:8443
+        required: true
+        schema:
+          type: string
+      - name: path
+        in: path
+        description: the path on the device
+        example: axis-cgi/jpg/image.cgi
+        required: true
+        schema:
+          type: string
+      - &39
+        name: organisation_id
+        in: query
+        description: organisation selected for this REST request; all roles default
+          to the authenticated domain owner when omitted
+        example: 0192f1c4-7a6b-7c4d-9f3e-1a2b3c4d5e6f
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: "null"
+      - &40
+        name: authority_id
+        in: query
+        description: target domain when an organisation has multiple domains
+        example: auth-12345
+        schema:
+          anyOf:
+          - type: "null"
+          - type: string
+      responses: &41
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "504":
+          description: Gateway Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "406":
+          description: Not Acceptable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+        "408":
+          description: Request Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "415":
+          description: Unsupported Media Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+    patch:
+      summary: Proxies the request to a device, authenticating with the device proxy's
+      description: 'stored credentials. The status, headers and body are streamed
+        back.
+
+        Request headers are forwarded, less the caller''s PlaceOS credentials.'
+      tags: &42
+      - UrlProxy
+      operationId: PlaceOS::Api::UrlProxy_device_4
+      parameters:
+      - &43
+        name: slug
+        in: path
+        description: the device proxy slug, unique within this domain
+        example: sony-cam
+        required: true
+        schema:
+          type: string
+      - &44
+        name: scheme
+        in: path
+        description: the device protocol, http or https
+        example: https
+        required: true
+        schema:
+          type: string
+      - &45
+        name: host
+        in: path
+        description: the device address, with an optional port
+        example: 192.168.1.50:8443
+        required: true
+        schema:
+          type: string
+      - name: path
+        in: path
+        description: the path on the device
+        example: axis-cgi/jpg/image.cgi
+        required: true
+        schema:
+          type: string
+      - &46
+        name: organisation_id
+        in: query
+        description: organisation selected for this REST request; all roles default
+          to the authenticated domain owner when omitted
+        example: 0192f1c4-7a6b-7c4d-9f3e-1a2b3c4d5e6f
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: "null"
+      - &47
+        name: authority_id
+        in: query
+        description: target domain when an organisation has multiple domains
+        example: auth-12345
+        schema:
+          anyOf:
+          - type: "null"
+          - type: string
+      responses: &48
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "504":
+          description: Gateway Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "406":
+          description: Not Acceptable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+        "408":
+          description: Request Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "415":
+          description: Unsupported Media Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+  /api/engine/v2/proxy/device/{slug}/{scheme}/{host}:
+    get:
+      summary: Proxies the request to a device, authenticating with the device proxy's
+      description: 'stored credentials. The status, headers and body are streamed
+        back.
+
+        Request headers are forwarded, less the caller''s PlaceOS credentials.'
+      tags: *14
+      operationId: PlaceOS::Api::UrlProxy_device_without_path
+      parameters:
+      - *15
+      - *16
+      - *17
+      - *18
+      - *19
+      responses: *20
+    put:
+      summary: Proxies the request to a device, authenticating with the device proxy's
+      description: 'stored credentials. The status, headers and body are streamed
+        back.
+
+        Request headers are forwarded, less the caller''s PlaceOS credentials.'
+      tags: *21
+      operationId: PlaceOS::Api::UrlProxy_device_without_path_3
+      parameters:
+      - *22
+      - *23
+      - *24
+      - *25
+      - *26
+      responses: *27
+    post:
+      summary: Proxies the request to a device, authenticating with the device proxy's
+      description: 'stored credentials. The status, headers and body are streamed
+        back.
+
+        Request headers are forwarded, less the caller''s PlaceOS credentials.'
+      tags: *28
+      operationId: PlaceOS::Api::UrlProxy_device_without_path_2
+      parameters:
+      - *29
+      - *30
+      - *31
+      - *32
+      - *33
+      responses: *34
+    delete:
+      summary: Proxies the request to a device, authenticating with the device proxy's
+      description: 'stored credentials. The status, headers and body are streamed
+        back.
+
+        Request headers are forwarded, less the caller''s PlaceOS credentials.'
+      tags: *35
+      operationId: PlaceOS::Api::UrlProxy_device_without_path_5
+      parameters:
+      - *36
+      - *37
+      - *38
+      - *39
+      - *40
+      responses: *41
+    patch:
+      summary: Proxies the request to a device, authenticating with the device proxy's
+      description: 'stored credentials. The status, headers and body are streamed
+        back.
+
+        Request headers are forwarded, less the caller''s PlaceOS credentials.'
+      tags: *42
+      operationId: PlaceOS::Api::UrlProxy_device_without_path_4
+      parameters:
+      - *43
+      - *44
+      - *45
+      - *46
+      - *47
+      responses: *48
+  /api/engine/v2/proxy/image/{slug}/{scheme}/{host}/{path}:
+    get:
+      summary: Fetches a JPEG, PNG, GIF or WebP from a device, up to 5 MiB, using
+        a
+      description: 'device proxy''s stored credentials. Takes the same parameters
+        as the
+
+        device route and returns the image directly to MCP clients.'
+      tags: &49
+      - UrlProxy
+      operationId: PlaceOS::Api::UrlProxy_fetch_image
+      parameters:
+      - &50
+        name: slug
+        in: path
+        description: the device proxy slug, unique within this domain
+        example: sony-cam
+        required: true
+        schema:
+          type: string
+      - &51
+        name: scheme
+        in: path
+        description: the device protocol, http or https
+        example: https
+        required: true
+        schema:
+          type: string
+      - &52
+        name: host
+        in: path
+        description: the device address, with an optional port
+        example: 192.168.1.50
+        required: true
+        schema:
+          type: string
+      - name: path
+        in: path
+        description: the path of the image on the device
+        example: axis-cgi/jpg/image.cgi
+        required: true
+        schema:
+          type: string
+      - &53
+        name: organisation_id
+        in: query
+        description: organisation selected for this REST request; all roles default
+          to the authenticated domain owner when omitted
+        example: 0192f1c4-7a6b-7c4d-9f3e-1a2b3c4d5e6f
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: "null"
+      - &54
+        name: authority_id
+        in: query
+        description: target domain when an organisation has multiple domains
+        example: auth-12345
+        schema:
+          anyOf:
+          - type: "null"
+          - type: string
+      responses: &55
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/-oPlaceOS.Api.ImagePayload-pNil-c'
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ImageGenError'
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ParameterError'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "504":
+          description: Gateway Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "406":
+          description: Not Acceptable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+        "408":
+          description: Request Timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.CommonError'
+        "415":
+          description: Unsupported Media Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOS.Api.Application.ContentError'
+  /api/engine/v2/proxy/image/{slug}/{scheme}/{host}:
+    get:
+      summary: Fetches a JPEG, PNG, GIF or WebP from a device, up to 5 MiB, using
+        a
+      description: 'device proxy''s stored credentials. Takes the same parameters
+        as the
+
+        device route and returns the image directly to MCP clients.'
+      tags: *49
+      operationId: PlaceOS::Api::UrlProxy_fetch_image_without_path
+      parameters:
+      - *50
+      - *51
+      - *52
+      - *53
+      - *54
+      responses: *55
   /api/engine/v2/users/current:
     summary: Users of the platform, their profiles and permissions
     get:
@@ -53645,17 +55352,17 @@ paths:
     post:
       summary: for authorised users to move people from one chat to another
       description: the body can be used to pass any custom connection details
-      tags: &14
+      tags: &56
       - WebRTC
       operationId: PlaceOS::Api::WebRTC_transfer_guest
-      requestBody: &15
+      requestBody: &57
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/-oJSON.Any-pNil-c'
         required: true
       parameters:
-      - &16
+      - &58
         name: user_id
         in: path
         required: true
@@ -53668,7 +55375,7 @@ paths:
           anyOf:
           - type: "null"
           - type: string
-      - &17
+      - &59
         name: organisation_id
         in: query
         description: organisation selected for this REST request; all roles default
@@ -53679,7 +55386,7 @@ paths:
           - type: string
             format: uuid
           - type: "null"
-      - &18
+      - &60
         name: authority_id
         in: query
         description: target domain when an organisation has multiple domains
@@ -53688,7 +55395,7 @@ paths:
           anyOf:
           - type: "null"
           - type: string
-      responses: &19
+      responses: &61
         "200":
           description: OK
         "428":
@@ -53779,14 +55486,14 @@ paths:
     post:
       summary: for authorised users to move people from one chat to another
       description: the body can be used to pass any custom connection details
-      tags: *14
+      tags: *56
       operationId: PlaceOS::Api::WebRTC_transfer_guest_without_session_id
-      requestBody: *15
+      requestBody: *57
       parameters:
-      - *16
-      - *17
-      - *18
-      responses: *19
+      - *58
+      - *59
+      - *60
+      responses: *61
   /api/engine/v2/webrtc/room/{system_id}:
     get:
       summary: this route provides the details of a public chat room
@@ -56402,6 +58109,43 @@ components:
           anyOf:
           - type: "null"
           - type: string
+    PlaceOS.Api.DeviceProxies.DeviceProxyParams:
+      type: object
+      properties:
+        slug:
+          anyOf:
+          - type: "null"
+          - type: string
+        name:
+          anyOf:
+          - type: "null"
+          - type: string
+        description:
+          anyOf:
+          - type: "null"
+          - type: string
+        auth_type:
+          anyOf:
+          - type: "null"
+          - type: string
+        secrets:
+          anyOf:
+          - {}
+          - type: "null"
+        script:
+          anyOf:
+          - type: "null"
+          - type: string
+        verify_tls:
+          anyOf:
+          - type: boolean
+          - type: "null"
+      description: 'What a client may send. `secrets` is a JSON object whose keys
+        depend on the
+
+        auth type: replaced when present, kept when left out. Send an empty
+
+        `script` to remove it.'
     PlaceOS.Api.Domains.ReadOnlyDomain:
       type: object
       properties:
@@ -62127,6 +63871,49 @@ components:
           type: string
       required:
       - response
+    ? NamedTuple-oid-u00003A-u000020String-pNil-nauthority_id-u00003A-u000020String-nslug-u00003A-u000020String-nname-u00003A-u000020String-ndescription-u00003A-u000020String-nauth_type-u00003A-u000020String-nsecret_keys-u00003A-u000020Array-oString-c-nscript-u00003A-u000020String-pNil-nverify_tls-u00003A-u000020Bool-ncreated_at-u00003A-u000020Int64-nupdated_at-u00003A-u000020Int64-c
+    : type: object
+      properties:
+        id:
+          anyOf:
+          - type: "null"
+          - type: string
+        authority_id:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        auth_type:
+          type: string
+        secret_keys:
+          type: array
+          items:
+            type: string
+        script:
+          anyOf:
+          - type: "null"
+          - type: string
+        verify_tls:
+          type: boolean
+        created_at:
+          type: integer
+          format: Int64
+        updated_at:
+          type: integer
+          format: Int64
+      required:
+      - authority_id
+      - slug
+      - name
+      - description
+      - auth_type
+      - secret_keys
+      - verify_tls
+      - created_at
+      - updated_at
     -oPlaceOS.Api.Domains.ReadOnlyDomain-pPlaceOS.Model.Authority-c:
       anyOf:
       - $ref: '#/components/schemas/PlaceOS.Api.Domains.ReadOnlyDomain'

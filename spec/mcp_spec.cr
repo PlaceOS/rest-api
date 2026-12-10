@@ -119,7 +119,7 @@ module PlaceOS::Api
       toolboxes.should contain "uploads"
       description = ActionController::MCPServer.description
       controllers = description.toolboxes.map(&.controller)
-      {Root, MQTT, PushNotifications, Webhook, TenantConsent, UrlProxy, PublicEvents, Signage,
+      {Root, MQTT, PushNotifications, Webhook, TenantConsent, PublicEvents, Signage,
        Flux, WebRTC, ChatGPT, ChatGPT::Plugin, SignageAI}.each do |hidden|
         controllers.should_not contain hidden.name
       end
@@ -174,6 +174,43 @@ module PlaceOS::Api
       upstream.calls.should eq 1
     ensure
       system.try &.destroy
+    end
+
+    it "exposes only the device image tool of the URL proxy and returns a native MCP image block", tags: "device_proxy" do
+      headers = open_session.call(Spec::Authentication.headers)
+      proxy = Model::DeviceProxy.new
+      proxy.authority_id = Model::Authority.find_by_domain("localhost").not_nil!.id.as(String)
+      proxy.slug = "mcp-cam-#{Random.new.hex(4)}"
+      proxy.name = "MCP camera"
+      proxy.auth_type = Model::DeviceProxy::AuthType::Bearer
+      proxy.secrets_json = {"token" => JSON::Any.new("cam-token")}
+      proxy.save!
+      jpeg = HttpMocks::TINY_JPEG
+      upstream = WebMock.stub(:get, "https://10.0.0.8/snapshots/front.jpg").to_return do |request|
+        request.headers["Authorization"].should eq "Bearer cam-token"
+        HTTP::Client::Response.new(200, body_io: IO::Memory.new(Base64.decode(jpeg)))
+      end
+
+      toolbox = call_tool.call(headers, "open_toolbox", {"name" => JSON::Any.new("url_proxy")})
+      tools = toolbox["structuredContent"]["tools"].as_a
+      tools.map(&.["name"].as_s).should eq ["url_proxy_fetch_image"]
+      tools.first["proxy"].as_s.should eq "call_read_only"
+
+      result = call_tool.call(headers, "call_read_only", {
+        "name"      => JSON::Any.new("url_proxy_fetch_image"),
+        "arguments" => JSON::Any.new({
+          "slug"   => JSON::Any.new(proxy.slug),
+          "scheme" => JSON::Any.new("https"),
+          "host"   => JSON::Any.new("10.0.0.8"),
+          "path"   => JSON::Any.new("snapshots/front.jpg"),
+        }),
+      })
+
+      result["isError"].should be_false
+      result["content"].as_a.should contain JSON.parse({type: "image", mimeType: "image/jpeg", data: jpeg}.to_json)
+      upstream.calls.should eq 1
+    ensure
+      proxy.try &.destroy
     end
 
     it "exposes only the upload image tool and returns a native MCP image block", tags: "upload_image" do
