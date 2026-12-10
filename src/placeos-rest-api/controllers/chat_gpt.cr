@@ -9,7 +9,7 @@ module PlaceOS::Api
     base "/api/engine/v2/chatgpt/"
 
     before_action :can_read, only: [:index, :show]
-    before_action :can_write, only: [:chat, :delete]
+    before_action :can_write, only: [:chat, :destroy]
 
     @[AC::Route::Filter(:before_action, only: [:chat])]
     def check_authority

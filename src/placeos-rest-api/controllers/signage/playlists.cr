@@ -24,7 +24,7 @@ module PlaceOS::Api
     ###############################################################################################
 
     before_action :can_read, only: [:index, :show, :media, :media_revisions, :approvers, :history]
-    before_action :can_write, only: [:create, :update, :destroy, :update_media, :approve_media, :share, :schedule_media, :update_schedule]
+    before_action :can_write, only: [:create, :update, :destroy, :update_media, :approve_media, :share, :schedule_media, :update_schedule, :request_approval]
 
     ###############################################################################################
 

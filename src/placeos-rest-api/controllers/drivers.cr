@@ -10,7 +10,7 @@ module PlaceOS::Api
     ###############################################################################################
 
     before_action :can_read, only: [:index, :show, :readme]
-    before_action :can_write, only: [:create, :update, :destroy, :remove]
+    before_action :can_write, only: [:create, :update, :destroy, :remove, :recompile, :reload]
 
     before_action :check_admin, except: [:index, :show, :readme]
     # drivers are shared by every organisation; only cluster admins change them

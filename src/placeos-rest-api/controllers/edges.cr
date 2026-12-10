@@ -16,7 +16,7 @@ module PlaceOS::Api
     generate_scope_check(::PlaceOS::Model::Edge::CONTROL_SCOPE)
 
     before_action :can_read, only: [:index, :show]
-    before_action :can_write, only: [:create, :update, :destroy]
+    before_action :can_write, only: [:create, :update, :destroy, :cleanup_errors]
 
     before_action :check_admin, except: [:index, :show, :edge_control]
     before_action :check_support, only: [:index, :show, :edge_errors, :edge_module_status, :edge_health, :edge_connections, :edges_health, :edges_errors, :edges_connections, :edges_module_failures, :edges_statistics, :edge_error_stream, :edges_error_stream, :edges_module_stream, :cleanup_errors, :monitoring_summary]
