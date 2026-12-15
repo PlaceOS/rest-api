@@ -26,7 +26,14 @@ module PlaceOS::Api
         raise Error::NotFound.new("Unable to get host from request")
       end
       scheme = request.headers["Scheme"]? || "https"
-      @redirect_url = "#{scheme}://#{domain_host}#{self.base_route}/callback"
+      # A fixed callback host keeps the PlaceOS app at one redirect URI no
+      # matter how many domains run the flow. Nothing after the callback
+      # depends on the host: the authority comes from the redeemed state.
+      @redirect_url = if callback_host = self.class.callback_host
+                        "https://#{callback_host}#{base_route}/callback"
+                      else
+                        "#{scheme}://#{domain_host}#{base_route}/callback"
+                      end
       @domain_url = "#{scheme}://#{domain_host}"
     end
 
@@ -34,8 +41,45 @@ module PlaceOS::Api
     getter! domain_url : String
     getter! domain_host : String
 
+    # See `PLACE_CONSENT_CALLBACK_HOST`, settable for specs.
+    class_property callback_host : String? = PLACE_CONSENT_CALLBACK_HOST.try(&.lchop("https://").rchop("/"))
+
+    # See `PLACE_CONSENT_RETURN_ORIGINS`, settable for specs.
+    class_property return_origins : Array(String) = PLACE_CONSENT_RETURN_ORIGINS.compact_map { |url| origin_of(url) }
+
+    # Normalised `scheme://host[:port]` of an http(s) URL, or `nil` when the URL
+    # is not one a browser can safely be sent to.
+    def self.origin_of(url : String) : String?
+      # browsers read `\` as `/`, so the parsed host could differ from theirs
+      return if url.each_char.any? { |char| char == '\\' || char.whitespace? || char.control? }
+      uri = URI.parse(url)
+      scheme = uri.scheme.try(&.downcase)
+      host = uri.host.try(&.downcase).presence
+      return unless host && scheme.in?("https", "http") && uri.user.nil? && uri.password.nil?
+      port = uri.port
+      port && port != URI.default_port(scheme.as(String)) ? "#{scheme}://#{host}:#{port}" : "#{scheme}://#{host}"
+    end
+
+    # `return_url` with the flow's outcome added to its query string; this is
+    # what tells the caller how the flow ended.
+    def self.return_redirect(return_url : String, outcome : Hash(String, String?)) : String
+      uri = URI.parse(return_url)
+      params = uri.query_params
+      outcome.each { |key, value| params[key] = value if value }
+      uri.query_params = params
+      uri.to_s
+    end
+
     @[AC::Route::GET("/:id")]
-    def index(id : String) : NamedTuple(url: String)
+    def index(
+      id : String,
+      @[AC::Param::Info(description: "where the browser returns when the flow ends; its origin must be listed in PLACE_CONSENT_RETURN_ORIGINS. `consent` (complete, failed or declined), `authority_id` and on failure `error` are added to its query string", example: "https://portal.placeos.run/domains")]
+      return_url : String? = nil,
+    ) : NamedTuple(url: String)
+      if return_url && !((origin = self.class.origin_of(return_url)) && self.class.return_origins.includes?(origin))
+        raise AC::Route::Param::ValueError.new("return_url is not an allowed destination", "return_url", "origin listed in PLACE_CONSENT_RETURN_ORIGINS")
+      end
+
       authority = ::PlaceOS::Model::Authority.find!(id)
       ensure_reach!(authority)
       ensure_credential_management!(authority.id)
@@ -44,7 +88,7 @@ module PlaceOS::Api
       # Not the authority id. `state` comes back from Microsoft through the
       # user's browser and is the only thing telling the callback which
       # authority to reconfigure, so it has to be unguessable and single use.
-      state = ConsentState.issue(authority.id.as(String))
+      state = ConsentState.issue(authority.id.as(String), return_url)
       consent_url = "https://login.microsoftonline.com/common/adminconsent?client_id=#{PLACE_APP_CLIENT_ID}&redirect_uri=#{callback_url}&state=#{URI.encode_www_form(state)}"
       render json: {"url": consent_url}
     end
@@ -67,17 +111,19 @@ module PlaceOS::Api
         # stops an unauthenticated caller naming an authority of their choosing
         # and having the rest of this method reconfigure it. Redeeming is
         # single use, so a captured callback URL cannot be replayed either.
-        authority_id = ConsentState.consume(consent_state)
-        unless authority_id
+        grant = ConsentState.consume(consent_state)
+        unless grant
           Log.warn { "Rejected admin consent callback with an unknown, expired or already used state" }
           raise Error::NotFound.new("Invalid state value returned in admin consent")
         end
+        authority_id = grant.authority_id
+        return_url = grant.return_url
 
         Log.info { "Received admin consent for tenant #{tenant_id} under authority #{authority_id}" }
         authority = ::PlaceOS::Model::Authority.find?(authority_id)
         raise Error::NotFound.new("Invalid state value returned in admin consent") unless authority
 
-        flow = AdminConsentFlow.new(UUID.v4.to_s, authority_id, "/backoffice/#/domains/#{authority_id}/authentication")
+        flow = AdminConsentFlow.new(UUID.v4.to_s, authority_id, self.class.flow_redirect(authority_id, return_url))
         flow.save
         @flow = flow
 
@@ -85,13 +131,30 @@ module PlaceOS::Api
         # is slow - run it in a fiber and respond immediately with a progress
         # page that polls the flow status. Request-derived state (domain_host
         # etc.) is already captured in ivars, safe to use after the response.
-        spawn { run_consent_flow(flow, tenant_id, authority) }
+        spawn { run_consent_flow(flow, tenant_id, authority, return_url) }
 
-        render html: progress_page(flow.id)
+        render html: progress_page(flow.id, return_url ? "PlaceOS" : "Backoffice")
       else
         Log.warn { {message: "Admin declined consent", error: error.to_s, description: error_description.to_s} }
-        redirect_to "/backoffice/#/domains/", status: :see_other
+        # Microsoft returns `state` on a decline too; redeeming it ends the
+        # flow and recovers where the admin started it from.
+        declined = state.try { |token| ConsentState.consume(token) }
+        if declined && (declined_return = declined.return_url)
+          redirect_to self.class.return_redirect(declined_return, {
+            "consent"      => "declined",
+            "authority_id" => declined.authority_id,
+            "error"        => error.presence.try(&.[0, 256]) || "access_denied",
+          }), status: :see_other
+        else
+          redirect_to "/backoffice/#/domains/", status: :see_other
+        end
       end
+    end
+
+    # Where the progress page sends the browser once the flow completes.
+    def self.flow_redirect(authority_id : String, return_url : String?) : String
+      return "/backoffice/#/domains/#{authority_id}/authentication" unless return_url
+      return_redirect(return_url, {"consent" => "complete", "authority_id" => authority_id})
     end
 
     # progress of an in-flight admin-consent flow, polled by the progress page.
@@ -109,7 +172,7 @@ module PlaceOS::Api
 
     @flow : AdminConsentFlow? = nil
 
-    private def run_consent_flow(flow : AdminConsentFlow, tenant_id : String, authority : ::PlaceOS::Model::Authority) : Nil
+    private def run_consent_flow(flow : AdminConsentFlow, tenant_id : String, authority : ::PlaceOS::Model::Authority, return_url : String? = nil) : Nil
       # Everything this flow configures belongs to the authority being
       # integrated, which is not necessarily the host the admin happens to be
       # browsing - Backoffice can drive the flow for any domain.
@@ -138,7 +201,15 @@ module PlaceOS::Api
       Log.info { {message: "admin consent flow complete", flow_id: flow.id, authority_id: flow.authority_id} }
     rescue error
       Log.error(exception: error) { {message: "admin consent flow failed", flow_id: flow.id, authority_id: flow.authority_id} }
-      flow.fail!(error.message || error.class.name)
+      message = error.message || error.class.name
+      if return_url
+        flow.redirect = self.class.return_redirect(return_url, {
+          "consent"      => "failed",
+          "authority_id" => flow.authority_id,
+          "error"        => message[0, 256],
+        })
+      end
+      flow.fail!(message)
     end
 
     # surfaces replication-retry waits on the progress page
@@ -149,7 +220,7 @@ module PlaceOS::Api
 
     # Self-contained progress page shown in the consent tab while the fiber
     # works. Polls the flow endpoint; no frontend build involvement.
-    private def progress_page(flow_id : String) : String
+    private def progress_page(flow_id : String, destination : String) : String
       <<-HTML
       <!DOCTYPE html>
       <html lang="en">
@@ -212,7 +283,7 @@ module PlaceOS::Api
           document.getElementById("detail").textContent = flow.detail || "";
           if (flow.state === "complete") {
             finished = true;
-            document.getElementById("footer").innerHTML = "Done &mdash; returning to Backoffice&hellip;";
+            document.getElementById("footer").innerHTML = "Done &mdash; returning to #{destination}&hellip;";
             try { new BroadcastChannel("placeos_admin_consent").postMessage({authority_id: flow.authority_id, state: "complete"}); } catch (ignored) {}
             setTimeout(function () { window.location.href = flow.redirect; }, 1200);
           } else if (flow.state === "failed") {
@@ -220,7 +291,14 @@ module PlaceOS::Api
             var box = document.getElementById("error");
             box.style.display = "block";
             box.textContent = "The integration could not be completed: " + (flow.error || "unknown error");
-            document.getElementById("footer").innerHTML = 'You can close this tab, or <a href="' + flow.redirect + '">return to Backoffice</a> and try again.';
+            // built with the DOM so the redirect is never parsed as markup
+            var footer = document.getElementById("footer");
+            var link = document.createElement("a");
+            link.href = flow.redirect;
+            link.textContent = "return to #{destination}";
+            footer.textContent = "You can close this tab, or ";
+            footer.appendChild(link);
+            footer.appendChild(document.createTextNode(" and try again."));
           }
         }
 

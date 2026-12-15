@@ -32,6 +32,25 @@ claude mcp add --transport http placeos https://<your-placeos-domain>/api/engine
   generates `mcp.yml` and ships it with the binary (`rest-api --mcp=mcp.yml`;
   override the location with `MCP_DESCRIPTION_PATH`).
 
+## Microsoft 365 admin consent
+
+`GET /api/engine/v2/admin_consent/:authority_id` returns the Microsoft admin consent
+URL for a domain. After consent PlaceOS registers its applications in the customer's
+directory and, by default, returns the browser to Backoffice.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PLACE_CONSENT_RETURN_ORIGINS` | empty | Comma separated origins (`https://portal.example.com`, `http://localhost:4200`) that `return_url` may point at. Empty refuses `return_url` with a 400. |
+| `PLACE_CONSENT_CALLBACK_HOST` | unset | Host that receives Microsoft's callback for every domain, e.g. `login.access.placeos.run`. The callback becomes `https://<host>/api/engine/v2/admin_consent/callback`, so the PlaceOS Entra app needs one redirect URI rather than one per domain. Unset uses the request host. |
+
+With `?return_url=<url>` the flow ends at that URL instead of Backoffice. It is kept
+with the single use consent `state`, and these query parameters are added to it:
+
+* `consent=complete&authority_id=<id>`: the applications were registered.
+* `consent=failed&authority_id=<id>&error=<message>`: consent was given, setup failed.
+* `consent=declined&authority_id=<id>&error=<code>`: the admin declined, or Microsoft
+  returned an error (`error` is Microsoft's code, such as `access_denied`).
+
 ## Contributing
 
 See [`CONTRIBUTING.md`](./CONTRIBUTING.md).

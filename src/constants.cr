@@ -134,6 +134,13 @@ module PlaceOS::Api
   PLACE_APP_CLIENT_ID     = ENV["PLACE_APP_CLIENT_ID"]? || ""
   PLACE_APP_CLIENT_SECRET = ENV["PLACE_APP_CLIENT_SECRET"]? || ""
 
+  # Admin consent: origins (scheme://host[:port], comma separated) a consent
+  # flow may return the browser to via `return_url`. Empty refuses `return_url`.
+  PLACE_CONSENT_RETURN_ORIGINS = (ENV["PLACE_CONSENT_RETURN_ORIGINS"]? || "").split(',').map(&.strip).reject(&.empty?)
+  # Admin consent: a single host serving the Microsoft callback for every
+  # domain, so the PlaceOS app needs one redirect URI rather than one per host.
+  PLACE_CONSENT_CALLBACK_HOST = ENV["PLACE_CONSENT_CALLBACK_HOST"]?.presence
+
   # CHANGELOG
   #################################################################################################
 

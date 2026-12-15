@@ -50212,6 +50212,17 @@ paths:
         required: true
         schema:
           type: string
+      - name: return_url
+        in: query
+        description: where the browser returns when the flow ends; its origin must
+          be listed in PLACE_CONSENT_RETURN_ORIGINS. `consent` (complete, failed or
+          declined), `authority_id` and on failure `error` are added to its query
+          string
+        example: https://portal.placeos.run/domains
+        schema:
+          anyOf:
+          - type: "null"
+          - type: string
       - name: q
         in: query
         description: 'filters results by the given text: a record matches when any

@@ -1,3 +1,4 @@
+require "json"
 require "uuid"
 
 module PlaceOS::Api
@@ -22,23 +23,30 @@ module PlaceOS::Api
     # Long enough for an admin to read Microsoft's consent screen and decide.
     TTL_SECONDS = 900
 
+    # What a redeemed token was issued for. `return_url` is where the browser
+    # goes once the flow ends; it was allow-listed when the flow started, so the
+    # callback never takes a destination from its own request.
+    record Grant, authority_id : String, return_url : String? = nil do
+      include JSON::Serializable
+    end
+
     # Records a pending flow for `authority_id` and returns the token to send
     # to Microsoft as `state`.
-    def self.issue(authority_id : String) : String
+    def self.issue(authority_id : String, return_url : String? = nil) : String
       token = UUID.random.to_s
       ::PlaceOS::Driver::RedisStorage.with_redis(&.set(
-        redis_key(token), authority_id, ex: TTL_SECONDS
+        redis_key(token), Grant.new(authority_id, return_url).to_json, ex: TTL_SECONDS
       ))
       token
     end
 
-    # Redeems `token`, returning the authority it was issued for, or `nil` if it
-    # is unknown, expired, or already used.
-    def self.consume(token : String) : String?
+    # Redeems `token`, returning what it was issued for, or `nil` if it is
+    # unknown, expired, or already used.
+    def self.consume(token : String) : Grant?
       key = redis_key(token)
       ::PlaceOS::Driver::RedisStorage.with_redis do |redis|
-        authority_id = redis.get(key)
-        next nil unless authority_id
+        payload = redis.get(key)
+        next nil unless payload
 
         # `del` reports how many keys it removed. Anything other than one means
         # a concurrent request redeemed this token first, and only that request
@@ -46,7 +54,8 @@ module PlaceOS::Api
         # in the window before the delete lands.
         next nil unless redis.del(key) == 1
 
-        authority_id
+        # tokens issued before grants were stored hold the bare authority id
+        payload.starts_with?('{') ? Grant.from_json(payload) : Grant.new(payload)
       end
     end
 
