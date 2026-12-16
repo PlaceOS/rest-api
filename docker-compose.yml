@@ -48,6 +48,7 @@ services:
       - seccomp:unconfined
     environment:
       # Environment
+      PLACE_SERVER_SECRET: rest-api-spec-only
       GITHUB_ACTION: ${GITHUB_ACTION:-}
       <<: [
         *deployment-env,
@@ -63,7 +64,7 @@ services:
     restart: always
     hostname: redis
     healthcheck:
-      test: redis-cli ping
+      test: keydb-cli ping
     ports:
       - 6379:6379
 

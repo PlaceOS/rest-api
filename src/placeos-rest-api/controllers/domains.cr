@@ -84,6 +84,11 @@ module PlaceOS::Api
       @[AC::Param::Info(name: "email", description: "User email to lookup domain for", example: "user@domain.com")]
       email : String,
     ) : String
+      unless ENV["NATIVE_DOMAIN_LOOKUP"]? == "true"
+        authorize!
+        set_user_id
+      end
+
       authority = ::PlaceOS::Model::Authority.find_by_email(email)
       raise Error::NotFound.new("No matching domain found") unless authority
       authority.domain

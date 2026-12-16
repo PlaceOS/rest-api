@@ -34,13 +34,43 @@ module PlaceOS::Api
       end
     end
 
-    it "Lookup domain via user email" do
-      authority = Model::Generator.authority("https://www.dev-placeos.com", ["placeos.com", "dev-placeos.com"]).save!
-      email = URI.encode_www_form("test@placeos.com")
-      path = "#{Domains.base_route}lookup/#{email}"
-      result = client.get(path)
-      result.status_code.should eq(200)
-      result.body.strip('"').should eq(authority.domain)
+    describe "lookup" do
+      path = "#{Domains.base_route}lookup/#{URI.encode_www_form("test@placeos.com")}"
+      missing = "#{Domains.base_route}lookup/#{URI.encode_www_form("test@missing.invalid")}"
+
+      it "requires authorization by default and accepts an ordinary user" do
+        previous = ENV.delete("NATIVE_DOMAIN_LOOKUP")
+        authority = Model::Generator.authority("dev-placeos.com", ["placeos.com"]).save!
+        client.get(path).status_code.should eq 401
+        client.get(missing).status_code.should eq 401
+
+        headers = Spec::Authentication.headers(sys_admin: false, support: false)
+        result = client.get(path, headers: headers)
+        result.status_code.should eq 200
+        result.body.strip('"').should eq authority.domain
+        client.get(missing, headers: headers).status_code.should eq 404
+      ensure
+        ENV["NATIVE_DOMAIN_LOOKUP"] = previous
+        authority.try &.destroy
+      end
+
+      it "allows anonymous lookup only for the exact value true" do
+        previous = ENV["NATIVE_DOMAIN_LOOKUP"]?
+        authority = Model::Generator.authority("native-placeos.com", ["placeos.com"]).save!
+        ["false", "", "TRUE", "1", "yes", "true "].each do |value|
+          ENV["NATIVE_DOMAIN_LOOKUP"] = value
+          client.get(path).status_code.should eq 401
+        end
+
+        ENV["NATIVE_DOMAIN_LOOKUP"] = "true"
+        result = client.get(path)
+        result.status_code.should eq 200
+        result.body.strip('"').should eq authority.domain
+        client.get(missing).status_code.should eq 404
+      ensure
+        ENV["NATIVE_DOMAIN_LOOKUP"] = previous
+        authority.try &.destroy
+      end
     end
   end
 end
