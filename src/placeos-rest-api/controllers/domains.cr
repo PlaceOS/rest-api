@@ -73,15 +73,15 @@ module PlaceOS::Api
       paginate_search(query, ::PlaceOS::Model::Authority.table_name).map { |authority| domain_view(authority) }
     end
 
-    # Lookup applies these filters conditionally for native clients.
+    # skip authentication for the lookup
     skip_action :authorize!, only: :lookup
     skip_action :set_user_id, only: :lookup
 
-    # Find the domain for an email address. Requires authorization unless NATIVE_DOMAIN_LOOKUP=true.
+    # Find the domain name by looking into domain registerd email domains.
     @[AC::MCP(hide: true)]
     @[AC::Route::GET("/lookup/:email")]
     def lookup(
-      @[AC::Param::Info(name: "email", description: "Email address to look up", example: "user@domain.com")]
+      @[AC::Param::Info(name: "email", description: "User email to lookup domain for", example: "user@domain.com")]
       email : String,
     ) : String
       unless ENV["NATIVE_DOMAIN_LOOKUP"]? == "true"
