@@ -11552,14 +11552,15 @@ paths:
     summary: Domains (authorities), the tenants of this PlaceOS instance and their
       configuration
     get:
-      summary: Find the domain name by looking into domain registerd email domains.
+      summary: Find the domain for an email address. Requires authorization unless
+        NATIVE_DOMAIN_LOOKUP=true.
       tags:
       - Domains
       operationId: PlaceOS::Api::Domains_lookup
       parameters:
       - name: email
         in: path
-        description: User email to lookup domain for
+        description: Email address to look up
         example: user@domain.com
         required: true
         schema:

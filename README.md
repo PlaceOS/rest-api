@@ -10,6 +10,12 @@
 
 https://placeos.github.io/rest-api-swagger-ui/
 
+## Native domain lookup
+
+`GET /api/engine/v2/domains/lookup/{email}` requires authorization by default.
+Set `NATIVE_DOMAIN_LOOKUP=true` to allow native clients to look up a domain
+before sign-in. Only the exact lowercase value `true` enables public access.
+
 ## MCP Server
 
 The API is also available to LLM clients (Claude Code, Claude Desktop, VS Code,
