@@ -213,6 +213,17 @@ module PlaceOS::Api
       proxy.try &.destroy
     end
 
+    it "forbids regular users from reading build errors through MCP" do
+      headers = open_session.call(Spec::Authentication.headers(sys_admin: false, support: false))
+      result = call_tool.call(headers, "call_read_only", {
+        "name"      => JSON::Any.new("build_monitor_monitor"),
+        "arguments" => JSON::Any.new({"state" => JSON::Any.new("error")}),
+      })
+
+      result["isError"].should be_true
+      result["structuredContent"]["status"].should eq 403
+    end
+
     it "exposes only the upload image tool and returns a native MCP image block", tags: "upload_image" do
       user, credentials = Spec::Authentication.authentication(sys_admin: false, support: false)
       headers = open_session.call(credentials)

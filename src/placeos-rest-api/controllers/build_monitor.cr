@@ -16,13 +16,14 @@ module PlaceOS::Api
     before_action :can_read, only: [:monitor]
     before_action :can_write, only: [:cancel]
 
+    before_action :check_support, only: [:monitor]
     before_action :check_admin, only: [:cancel]
     before_action :check_cluster_admin, only: [:cancel]
 
     ###############################################################################################
 
-    # lists the driver compilation jobs in the given state, including the
-    # driver, repository, commit and the compiler error message when a build fails
+    # Lists driver compilation jobs in the given state for support users and admins.
+    # Includes the driver, repository, commit and compiler error message when a build fails.
     @[AC::Route::GET("/monitor")]
     def monitor(
       @[AC::Param::Info(name: "state", description: "state of job to return. One of [pending,running,cancelled error,done]. Defaults to 'pending'", example: "pending")]
