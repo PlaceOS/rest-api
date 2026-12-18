@@ -1,8 +1,15 @@
 require "./application"
 
 module PlaceOS::Api
-  AUTH_TYPES = {"Ldap", "Saml", "OAuth"}
-  {% for auth_type in AUTH_TYPES %}
+  # The single sign-on strategies and their credential fields. Credentials are
+  # write only: responses never carry them, and an update only replaces one
+  # when it is given a non-blank value.
+  AUTH_TYPES = {
+    "Ldap"  => [:password],
+    "Saml"  => [] of Symbol,
+    "OAuth" => [:client_secret],
+  }
+  {% for auth_type, secrets in AUTH_TYPES %}
     # {{auth_type.id}} single sign-on strategies, how users of a domain authenticate
     class {{auth_type.id}}Authentications < Application
       base "/api/engine/v2/{{auth_type.downcase.id}}_auths/"
@@ -25,7 +32,6 @@ module PlaceOS::Api
         auth = ::PlaceOS::Model::{{auth_type.id}}Authentication.find!(id)
         ensure_authority_reach!(auth.authority_id, "authentication")
         ensure_credential_management!(auth.authority_id)
-        ensure_credential_management!(auth.authority_id)
         @current_auth = auth
       end
 
@@ -38,7 +44,7 @@ module PlaceOS::Api
       def index(
         @[AC::Param::Info(description: "return authentications that belong to the provided domain", example: "auth-12345")]
         authority_id : String? = nil,
-      ) : Array(::PlaceOS::Model::{{auth_type.id}}Authentication)
+      ) : Array(::PlaceOS::Model::{{auth_type.id}}Authentication::PublicResponse)
         # PG full-text search (PPT-2644)
         query = scope_authorities(::PlaceOS::Model::{{auth_type.id}}Authentication.all, required: Utils::Tenancy.enforce? ? ::PlaceOS::Model::Permissions::Manage : tenancy_permission)
 
@@ -47,21 +53,25 @@ module PlaceOS::Api
           query = query.where(authority_id: authority)
         end
 
-        paginate_search(query, ::PlaceOS::Model::{{auth_type.id}}Authentication.table_name)
+        paginate_search(query, ::PlaceOS::Model::{{auth_type.id}}Authentication.table_name).map(&.to_public_struct)
       end
 
       # returns the details of a particular authentication
       @[AC::Route::GET("/:id")]
-      def show : ::PlaceOS::Model::{{auth_type.id}}Authentication
-        current_auth
+      def show : ::PlaceOS::Model::{{auth_type.id}}Authentication::PublicResponse
+        current_auth.to_public_struct
       end
 
       # updates the details of an authentication
       @[AC::Route::PATCH("/:id", body: :auth)]
       @[AC::Route::PUT("/:id", body: :auth)]
-      def update(auth : ::PlaceOS::Model::{{auth_type.id}}Authentication) : ::PlaceOS::Model::{{auth_type.id}}Authentication
+      def update(auth : ::PlaceOS::Model::{{auth_type.id}}Authentication) : ::PlaceOS::Model::{{auth_type.id}}Authentication::PublicResponse
         current = current_auth
         owner = current.authority_id
+        {% for secret in secrets %}
+          # clients don't have the stored value to send back, so blank means unchanged
+          auth.{{secret.id}} = current.{{secret.id}} if (auth.@{{secret.id}} || "").blank?
+        {% end %}
         current.assign_attributes(auth)
         ensure_authority_reach!(current.authority_id, "authentication")
         ensure_credential_management!(current.authority_id)
@@ -69,16 +79,16 @@ module PlaceOS::Api
           raise Error::ModelValidation.new([Utils::Tenancy::Failure.new(:authority_id, "authentication ownership cannot be changed")])
         end
         raise Error::ModelValidation.new(current.errors) unless current.save
-        current
+        current.to_public_struct
       end
 
       # creates a new authentication method
       @[AC::Route::POST("/", body: :auth, status_code: HTTP::Status::CREATED)]
-      def create(auth : ::PlaceOS::Model::{{auth_type.id}}Authentication) : ::PlaceOS::Model::{{auth_type.id}}Authentication
+      def create(auth : ::PlaceOS::Model::{{auth_type.id}}Authentication) : ::PlaceOS::Model::{{auth_type.id}}Authentication::PublicResponse
         ensure_authority_reach!(auth.authority_id, "domain")
         ensure_credential_management!(auth.authority_id)
         raise Error::ModelValidation.new(auth.errors) unless auth.save
-        auth
+        auth.to_public_struct
       end
 
       # removes an authentication method

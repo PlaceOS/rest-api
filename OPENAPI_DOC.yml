@@ -6077,7 +6077,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/PlaceOS.Model.LdapAuthentication'
+                  $ref: '#/components/schemas/PlaceOS.Model.LdapAuthentication.PublicResponse'
         "400":
           description: Bad Request
           content:
@@ -6192,7 +6192,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PlaceOS.Model.LdapAuthentication'
+                $ref: '#/components/schemas/PlaceOS.Model.LdapAuthentication.PublicResponse'
         "400":
           description: Bad Request
           content:
@@ -6308,7 +6308,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PlaceOS.Model.LdapAuthentication'
+                $ref: '#/components/schemas/PlaceOS.Model.LdapAuthentication.PublicResponse'
         "400":
           description: Bad Request
           content:
@@ -6428,7 +6428,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PlaceOS.Model.LdapAuthentication'
+                $ref: '#/components/schemas/PlaceOS.Model.LdapAuthentication.PublicResponse'
         "400":
           description: Bad Request
           content:
@@ -6658,7 +6658,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PlaceOS.Model.LdapAuthentication'
+                $ref: '#/components/schemas/PlaceOS.Model.LdapAuthentication.PublicResponse'
         "400":
           description: Bad Request
           content:
@@ -6808,7 +6808,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/PlaceOS.Model.SamlAuthentication'
+                  $ref: '#/components/schemas/PlaceOS.Model.SamlAuthentication.PublicResponse'
         "400":
           description: Bad Request
           content:
@@ -6923,7 +6923,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PlaceOS.Model.SamlAuthentication'
+                $ref: '#/components/schemas/PlaceOS.Model.SamlAuthentication.PublicResponse'
         "400":
           description: Bad Request
           content:
@@ -7039,7 +7039,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PlaceOS.Model.SamlAuthentication'
+                $ref: '#/components/schemas/PlaceOS.Model.SamlAuthentication.PublicResponse'
         "400":
           description: Bad Request
           content:
@@ -7159,7 +7159,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PlaceOS.Model.SamlAuthentication'
+                $ref: '#/components/schemas/PlaceOS.Model.SamlAuthentication.PublicResponse'
         "400":
           description: Bad Request
           content:
@@ -7389,7 +7389,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PlaceOS.Model.SamlAuthentication'
+                $ref: '#/components/schemas/PlaceOS.Model.SamlAuthentication.PublicResponse'
         "400":
           description: Bad Request
           content:
@@ -7539,7 +7539,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/PlaceOS.Model.OAuthAuthentication'
+                  $ref: '#/components/schemas/PlaceOS.Model.OAuthAuthentication.PublicResponse'
         "400":
           description: Bad Request
           content:
@@ -7654,7 +7654,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PlaceOS.Model.OAuthAuthentication'
+                $ref: '#/components/schemas/PlaceOS.Model.OAuthAuthentication.PublicResponse'
         "400":
           description: Bad Request
           content:
@@ -7770,7 +7770,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PlaceOS.Model.OAuthAuthentication'
+                $ref: '#/components/schemas/PlaceOS.Model.OAuthAuthentication.PublicResponse'
         "400":
           description: Bad Request
           content:
@@ -7890,7 +7890,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PlaceOS.Model.OAuthAuthentication'
+                $ref: '#/components/schemas/PlaceOS.Model.OAuthAuthentication.PublicResponse'
         "400":
           description: Bad Request
           content:
@@ -8120,7 +8120,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PlaceOS.Model.OAuthAuthentication'
+                $ref: '#/components/schemas/PlaceOS.Model.OAuthAuthentication.PublicResponse'
         "400":
           description: Bad Request
           content:
@@ -57663,6 +57663,53 @@ components:
           anyOf:
           - type: "null"
           - type: string
+    PlaceOS.Model.LdapAuthentication.PublicResponse:
+      type: object
+      properties:
+        created_at:
+          type: integer
+          format: Int64
+        updated_at:
+          type: integer
+          format: Int64
+        name:
+          type: string
+        port:
+          type: integer
+          format: Int32
+        auth_method:
+          type: string
+        uid:
+          type: string
+        host:
+          type: string
+        base:
+          type: string
+        bind_dn:
+          anyOf:
+          - type: "null"
+          - type: string
+        filter:
+          anyOf:
+          - type: "null"
+          - type: string
+        authority_id:
+          anyOf:
+          - type: "null"
+          - type: string
+        id:
+          anyOf:
+          - type: "null"
+          - type: string
+      required:
+      - created_at
+      - updated_at
+      - name
+      - port
+      - auth_method
+      - uid
+      - host
+      - base
     PlaceOS.Model.LdapAuthentication:
       type: object
       properties:
@@ -57721,6 +57768,93 @@ components:
           anyOf:
           - type: "null"
           - type: string
+    PlaceOS.Model.SamlAuthentication.PublicResponse:
+      type: object
+      properties:
+        created_at:
+          type: integer
+          format: Int64
+        updated_at:
+          type: integer
+          format: Int64
+        name:
+          type: string
+        issuer:
+          type: string
+        idp_sso_target_url_runtime_params:
+          type: object
+          additionalProperties:
+            type: string
+        name_identifier_format:
+          type: string
+        uid_attribute:
+          anyOf:
+          - type: "null"
+          - type: string
+        assertion_consumer_service_url:
+          type: string
+        idp_sso_target_url:
+          type: string
+        idp_cert:
+          anyOf:
+          - type: "null"
+          - type: string
+        idp_cert_fingerprint:
+          anyOf:
+          - type: "null"
+          - type: string
+        attribute_service_name:
+          anyOf:
+          - type: "null"
+          - type: string
+        attribute_statements:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        request_attributes:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              name_format:
+                type: string
+              friendly_name:
+                type: string
+            required:
+            - name
+            - name_format
+            - friendly_name
+        idp_slo_target_url:
+          anyOf:
+          - type: "null"
+          - type: string
+        slo_default_relay_state:
+          anyOf:
+          - type: "null"
+          - type: string
+        authority_id:
+          anyOf:
+          - type: "null"
+          - type: string
+        id:
+          anyOf:
+          - type: "null"
+          - type: string
+      required:
+      - created_at
+      - updated_at
+      - name
+      - issuer
+      - idp_sso_target_url_runtime_params
+      - name_identifier_format
+      - assertion_consumer_service_url
+      - idp_sso_target_url
+      - attribute_statements
+      - request_attributes
     PlaceOS.Model.SamlAuthentication:
       type: object
       properties:
@@ -57817,6 +57951,71 @@ components:
           anyOf:
           - type: "null"
           - type: string
+    PlaceOS.Model.OAuthAuthentication.PublicResponse:
+      type: object
+      properties:
+        created_at:
+          type: integer
+          format: Int64
+        updated_at:
+          type: integer
+          format: Int64
+        name:
+          type: string
+        client_id:
+          type: string
+        info_mappings:
+          type: object
+          additionalProperties:
+            type: string
+        authorize_params:
+          type: object
+          additionalProperties:
+            type: string
+        ensure_matching:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        site:
+          type: string
+        authorize_url:
+          type: string
+        token_method:
+          type: string
+        auth_scheme:
+          type: string
+        token_url:
+          type: string
+        scope:
+          type: string
+        raw_info_url:
+          anyOf:
+          - type: "null"
+          - type: string
+        authority_id:
+          anyOf:
+          - type: "null"
+          - type: string
+        id:
+          anyOf:
+          - type: "null"
+          - type: string
+      required:
+      - created_at
+      - updated_at
+      - name
+      - client_id
+      - info_mappings
+      - authorize_params
+      - ensure_matching
+      - site
+      - authorize_url
+      - token_method
+      - auth_scheme
+      - token_url
+      - scope
     PlaceOS.Model.OAuthAuthentication:
       type: object
       properties:
