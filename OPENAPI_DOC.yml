@@ -8900,9 +8900,10 @@ paths:
 
       compiling and read the errors that stopped a driver from compiling.'
     get:
-      summary: lists the driver compilation jobs in the given state, including the
-      description: driver, repository, commit and the compiler error message when
-        a build fails
+      summary: Lists driver compilation jobs in the given state for support users
+        and admins.
+      description: Includes the driver, repository, commit and compiler error message
+        when a build fails.
       tags:
       - BuildMonitor
       operationId: PlaceOS::Api::BuildMonitor_monitor
