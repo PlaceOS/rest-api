@@ -248,6 +248,14 @@ module PlaceOS::Api
       end
     end
 
+    # A wall can be separate from the display's content zones, but must share its owner.
+    private def signage_sync_zone(system : ::PlaceOS::Model::ControlSystem) : ::PlaceOS::Model::Zone?
+      return unless id = system.sign_sync_zone_id.presence
+      return ::PlaceOS::Model::Zone.find?(id) unless Utils::Tenancy.enforce?
+      return unless owner = system.organisation_id
+      ::PlaceOS::Model::Zone.where(id: id, organisation_id: owner).first?
+    end
+
     def organisation_for_zones(zone_ids : Array(String)) : UUID?
       owners = Set(UUID).new
       zone_ids.uniq.each do |zone_id|

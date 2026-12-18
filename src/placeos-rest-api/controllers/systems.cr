@@ -486,6 +486,7 @@ module PlaceOS::Api
         end
         current.organisation_id ||= owner
       end
+      validate_sync_zone!(current)
       validate_module_references!(current)
       raise Error::ModelValidation.new(current.errors) unless current.save
       current
@@ -497,9 +498,16 @@ module PlaceOS::Api
     def create : ::PlaceOS::Model::ControlSystem
       sys = control_system_update
       sys.organisation_id = organisation_for_zones(sys.zones)
+      validate_sync_zone!(sys)
       validate_module_references!(sys)
       raise Error::ModelValidation.new(sys.errors) unless sys.save
       sys
+    end
+
+    private def validate_sync_zone!(system : ::PlaceOS::Model::ControlSystem)
+      return unless Utils::Tenancy.enforce? && system.sign_sync_zone_id.presence
+      return if signage_sync_zone(system)
+      raise Error::ModelValidation.new([Utils::Tenancy::Failure.new(:sign_sync_zone_id, "does not exist")])
     end
 
     private def validate_module_references!(system : ::PlaceOS::Model::ControlSystem)

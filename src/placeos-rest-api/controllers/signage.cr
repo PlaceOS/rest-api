@@ -91,7 +91,7 @@ module PlaceOS::Api
       ensure_reach!(system)
       playlist_map = system.all_playlists
       template_mappings = signage_template_mappings(system)
-      sync_zone = system.sign_sync_zone_id.presence.try { |zone_id| ::PlaceOS::Model::Zone.find?(zone_id) }
+      sync_zone = signage_sync_zone(system)
       etag, last_updated, content_updated = signage_fingerprint(system, playlist_map, template_mappings, sync_zone)
 
       # on the player, `?debug=` sets preview - considered production if this
@@ -193,6 +193,8 @@ module PlaceOS::Api
 
         if sync_zone
           system.signage_sync = Sync.build(sync_zone, system.sign_sync_index, content_updated + SIGNAGE_SYNC_LEAD)
+        elsif Utils::Tenancy.enforce?
+          system.sign_sync_zone_id = nil
         end
 
         # the payload took time to assemble, refresh the server clock reading

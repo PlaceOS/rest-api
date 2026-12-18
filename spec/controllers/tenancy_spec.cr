@@ -152,6 +152,68 @@ module PlaceOS::Api
         mixed.status_code.should eq 404
       end
 
+      it "treats foreign and unowned video walls like missing zones before validating the layout" do
+        f = build.call.not_nil!
+        create = ->(id : String) do
+          tenancy_post(Systems.base_route, f.acadian.admin, {name: "Display #{random_name}", zones: [f.acadian.building.id], sign_sync_zone_id: id})
+        end
+        missing = create.call("zone-missing")
+        missing.status_code.should eq 422
+        missing.body.should contain("sign_sync_zone_id")
+        [f.ucla.building, f.unowned_zone].each do |zone|
+          denied = create.call(zone.id.as(String))
+          denied.status_code.should eq 422
+          denied.body.should eq missing.body
+        end
+        own = create.call(f.acadian.org_zone.id.as(String))
+        own.status_code.should eq 201
+        result = tenancy_get("#{Signage.base_route}/#{JSON.parse(own.body)["id"]}?preview=true", f.acadian.admin)
+        JSON.parse(result.body)["sync"]["zone_id"].should eq f.acadian.org_zone.id
+      end
+
+      it "checks the wall on system updates, including index changes on legacy references" do
+        f = build.call.not_nil!
+        system = f.acadian.system
+        path = "#{Systems.base_route}#{system.id}?version=#{system.version}"
+        headers = Spec::Tenancy.headers(f.acadian.admin)
+        denied = client.patch(path, headers: headers, body: {sign_sync_zone_id: f.ucla.building.id}.to_json)
+        denied.status_code.should eq 422
+        system.reload!.sign_sync_zone_id.should be_nil
+
+        Utils::Tenancy.enforce = false
+        client.patch(path, headers: headers, body: {sign_sync_zone_id: f.ucla.building.id}.to_json).status_code.should eq 200
+        Utils::Tenancy.enforce = true
+        path = "#{Systems.base_route}#{system.id}?version=#{system.reload!.version}"
+        denied = client.patch(path, headers: headers, body: {sign_sync_index: 1}.to_json)
+        denied.status_code.should eq 422
+        denied.body.should contain("sign_sync_zone_id")
+        client.patch(path, headers: headers, body: {sign_sync_zone_id: ""}.to_json).status_code.should eq 200
+        system.reload!.sign_sync_zone_id.should be_nil
+      end
+
+      it "ignores a legacy foreign wall in signage and cache validators only under enforcement" do
+        f = build.call.not_nil!
+        system = f.acadian.system
+        wall = f.ucla.building
+        system.sign_sync_zone_id = wall.id
+        system.save!
+        path = "#{Signage.base_route}/#{system.id}?preview=true"
+        result = tenancy_get(path, f.acadian.admin)
+        result.status_code.should eq 200
+        payload = JSON.parse(result.body)
+        payload["sync"]?.should be_nil
+        payload["sign_sync_zone_id"]?.try(&.as_s?).should be_nil
+
+        wall.sign_layout = "11"
+        wall.save!
+        headers = Spec::Tenancy.headers(f.acadian.admin)
+        headers["If-None-Match"] = result.headers["ETag"]
+        client.get(path, headers: headers).status_code.should eq 304
+
+        Utils::Tenancy.enforce = false
+        JSON.parse(tenancy_get(path, f.acadian.admin).body)["sync"]["zone_id"].should eq wall.id
+      end
+
       it "keeps modules inside the system's organisation" do
         f = build.call.not_nil!
 
