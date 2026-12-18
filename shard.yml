@@ -1,6 +1,5 @@
 name: placeos-rest-api
 version: 2.0.1
-crystal: ">= 1.1.1"
 
 targets:
   rest-api:
@@ -35,7 +34,7 @@ dependencies:
   # JSON Web Token support
   jwt:
     github: crystal-community/jwt
-    version: ~> 1
+    version: ">= 2"
 
   # Performs ping requests
   pinger:

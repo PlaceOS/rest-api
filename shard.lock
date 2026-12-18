@@ -77,10 +77,6 @@ shards:
     git: https://github.com/spider-gazelle/crystal-dtls.git
     version: 0.9.4
 
-  ed25519:
-    git: https://github.com/spider-gazelle/ed25519.git
-    version: 1.1.0
-
   email:
     git: https://github.com/arcage/crystal-email.git
     version: 0.7.1
@@ -139,7 +135,7 @@ shards:
 
   jwt:
     git: https://github.com/crystal-community/jwt.git
-    version: 1.8.0
+    version: 2.2.0
 
   log_helper:
     git: https://github.com/spider-gazelle/log_helper.git
@@ -163,7 +159,7 @@ shards:
 
   office365:
     git: https://github.com/placeos/office365.git
-    version: 1.27.2
+    version: 1.29.1
 
   openai:
     git: https://github.com/spider-gazelle/crystal-openai.git
@@ -195,7 +191,7 @@ shards:
 
   place_calendar:
     git: https://github.com/placeos/calendar.git
-    version: 4.30.1
+    version: 4.32.1
 
   placeos-compiler:
     git: https://github.com/placeos/compiler.git
@@ -215,7 +211,7 @@ shards:
 
   placeos-frontend-loader:
     git: https://github.com/placeos/frontend-loader.git
-    version: 2.7.1+git.commit.97aa218ddb1d5773cef581d208f60b1e4838091d
+    version: 2.7.1+git.commit.13db43325c10239e133977d6a654682b9c96b75c
 
   placeos-log-backend:
     git: https://github.com/place-labs/log-backend.git
