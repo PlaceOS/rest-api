@@ -164,6 +164,7 @@
 
 ### Fix
 
+- **build_monitor**: require support access to monitor driver builds
 - require authorization for domain lookup by default ([#476](https://github.com/PlaceOS/rest-api/pull/476))
 - **scopes**: require write scope on mutating routes that skipped it ([#473](https://github.com/PlaceOS/rest-api/pull/473))
 - **camera_snapshot**: accept any /proxy* device proxy path
