@@ -1,4 +1,5 @@
 require "../helper"
+require "timecop"
 
 module PlaceOS::Api
   describe Settings do
@@ -68,14 +69,15 @@ module PlaceOS::Api
         Array(Model::Settings).from_json(result.body).map(&.id).should_not contain(settings.id)
       end
 
-      # Pins Elasticsearch-parity behavior: the search branch returns
-      # settings as stored, without `decrypt_for!` (unlike the parent_id
-      # branch, which decrypts for the requesting user).
-      it "does not decrypt settings in the search branch" do
+      it "decrypts what the caller may read in the search branch, never returning ciphertext" do
         key = "ekey#{Random.rand(99999)}"
-        setting = Model::Generator.settings(
+        visible = Model::Generator.settings(
           settings_string: %({"#{key}": "value"}),
           encryption_level: Encryption::Level::Admin,
+        ).save!
+        hidden = Model::Generator.settings(
+          settings_string: %({"#{key}": "hidden"}),
+          encryption_level: Encryption::Level::NeverDisplay,
         ).save!
 
         params = HTTP::Params.encode({"q" => key})
@@ -85,9 +87,11 @@ module PlaceOS::Api
         )
 
         result.status_code.should eq 200
+        result.body.should_not contain("\\u001b")
         returned = Array(Model::Settings).from_json(result.body)
-        returned.map(&.id).should contain(setting.id)
-        returned.find! { |s| s.id == setting.id }.is_encrypted?.should be_true
+        returned.find! { |s| s.id == visible.id }.settings_string.should eq %({"#{key}": "value"})
+        returned.find! { |s| s.id == hidden.id }.settings_string.should eq ""
+        returned.find! { |s| s.id == hidden.id }.keys.should eq [key]
       end
 
       it "rejects the search branch for non-support users" do
@@ -155,7 +159,9 @@ module PlaceOS::Api
 
         returned_clear.is_encrypted?.should be_false
         returned_admin.is_encrypted?.should be_false
-        returned_never_displayed.is_encrypted?.should be_true
+        # a level nobody reads back is emptied, the stored string is never returned
+        returned_never_displayed.is_encrypted?.should be_false
+        returned_never_displayed.settings_string.should eq ""
       end
     end
 
@@ -577,6 +583,339 @@ module PlaceOS::Api
         result.status_code.should eq 202
 
         zone.destroy
+      end
+    end
+
+    describe "encryption levels" do
+      levels = Encryption::Level.values
+      plain = ->(level : Encryption::Level) { "secret_#{level.to_s.underscore}: value-#{level.to_s.underscore}\n" }
+
+      # a zone under the org zone, with a setting at every level
+      fixture = -> do
+        zone = Model::Generator.zone
+        zone.parent_id = Spec::Authentication.org_zone.id
+        zone.save!
+        settings = levels.to_h do |level|
+          {level, Model::Generator.settings(settings_string: plain.call(level), encryption_level: level, zone: zone).save!}
+        end
+        {zone, settings}
+      end
+
+      # who reads the settings of that zone, and the highest level they see
+      readers = -> do
+        authority = Model::Authority.find_by_domain("localhost").not_nil!
+        granted, granted_headers = Spec::Authentication.authentication(sys_admin: false, support: false)
+        group = Model::Generator.group(authority: authority, subsystems: ["support"]).save!
+        # a member's bits are masked by each zone grant, so the grant decides
+        Model::Generator.group_user(user: granted, group: group, permissions: Model::Permissions::All).save!
+        {
+          "admin"         => {Spec::Authentication.headers, Encryption::Level::Admin, group},
+          "support"       => {Spec::Authentication.headers(sys_admin: false, support: true), Encryption::Level::Support, group},
+          "zone admin"    => {Spec::Authentication.headers(sys_admin: false, support: false, groups: ["management"]), Encryption::Level::Support, group},
+          "zone manager"  => {Spec::Authentication.headers(sys_admin: false, support: false, groups: ["concierge"]), Encryption::Level::Support, group},
+          "support group" => {granted_headers, Encryption::Level::Support, group},
+        }
+      end
+
+      expected = ->(level : Encryption::Level, highest : Encryption::Level) do
+        !level.never_display? && level <= highest ? plain.call(level) : ""
+      end
+
+      it "returns what each reader may see and never the stored ciphertext" do
+        zone, settings = fixture.call
+        settings.each_value(&.is_encrypted?.should(be_true))
+
+        readers.call.each do |name, (headers, highest, group)|
+          Model::Generator.group_zone(group: group, zone: zone, permissions: Model::Permissions::Manage).save! if name == "support group"
+
+          result = client.get(File.join(Settings.base_route, "?parent_id=#{zone.id}"), headers: headers)
+          result.status_code.should eq(200), "index as #{name}"
+          result.body.should_not contain("\\u001b")
+          listed = Array(Model::Settings).from_json(result.body)
+          listed.size.should eq levels.size
+          listed.each do |setting|
+            level = setting.encryption_level
+            setting.settings_string.should eq(expected.call(level, highest)), "#{level} in index as #{name}"
+            setting.keys.should eq ["secret_#{level.to_s.underscore}"]
+          end
+
+          settings.each do |level, setting|
+            result = client.get(File.join(Settings.base_route, setting.id.as(String)), headers: headers)
+            result.status_code.should eq(200), "show #{level} as #{name}"
+            result.body.should_not contain("\\u001b")
+            shown = Model::Settings.from_json(result.body)
+            shown.settings_string.should eq(expected.call(level, highest)), "#{level} in show as #{name}"
+            shown.keys.should eq ["secret_#{level.to_s.underscore}"]
+          end
+        end
+      end
+
+      it "returns history without ciphertext" do
+        zone, settings = fixture.call
+        readers.call.each do |name, (headers, highest, _group)|
+          next if name == "support group"
+          settings.each do |level, setting|
+            result = client.get(File.join(Settings.base_route, "#{setting.id}/history"), headers: headers)
+            # history is admin only
+            unless name == "admin"
+              result.status_code.should eq(403), "history as #{name}"
+              next
+            end
+            result.status_code.should eq 200
+            result.body.should_not contain("\\u001b")
+            versions = Array(Model::Settings).from_json(result.body)
+            versions.size.should eq 1
+            versions.first.settings_string.should eq expected.call(level, highest)
+          end
+        end
+        zone.destroy
+      end
+
+      it "returns the settings a system and module inherit without ciphertext" do
+        zone, _settings = fixture.call
+        system = Model::Generator.control_system
+        system.zones = [Spec::Authentication.org_zone.id.as(String), zone.id.as(String)]
+        system.save!
+        driver = Model::Generator.driver(role: Model::Driver::Role::Logic).save!
+        mod = Model::Generator.module(driver: driver, control_system: system).save!
+        levels.each do |level|
+          Model::Generator.settings(settings_string: plain.call(level), encryption_level: level, control_system: system).save!
+          Model::Generator.settings(settings_string: plain.call(level), encryption_level: level, mod: mod).save!
+          Model::Generator.settings(settings_string: plain.call(level), encryption_level: level, driver: driver).save!
+        end
+
+        # a user with no role, zone group or grant on the system's zones reads nothing
+        # (the same spec user is given a grant on this zone below)
+        outsider = Spec::Authentication.headers(sys_admin: false, support: false)
+        client.get(File.join(Systems.base_route, "#{system.id}/settings"), headers: outsider).status_code.should eq 403
+        client.get(File.join(Modules.base_route, "#{mod.id}/settings"), headers: outsider).status_code.should eq 403
+
+        # system settings are read by everyone who may read the system's own settings
+        readers.call.each do |name, (headers, highest, group)|
+          Model::Generator.group_zone(group: group, zone: zone, permissions: Model::Permissions::Read).save! if name == "support group"
+
+          result = client.get(File.join(Systems.base_route, "#{system.id}/settings"), headers: headers)
+          result.status_code.should eq(200), "system settings as #{name}: #{result.status_code} #{result.body}"
+          result.body.should_not contain("\\u001b")
+          collated = Array(Model::Settings).from_json(result.body)
+          collated.size.should eq levels.size * 2
+          collated.each do |setting|
+            setting.settings_string.should eq(expected.call(setting.encryption_level, highest)), "#{setting.encryption_level} of #{setting.parent_id} as #{name}"
+          end
+
+          # module settings have the same readers. Each inherited setting is
+          # judged against its own parent: the shared driver has no zones, so
+          # only support and admin users read past None on it
+          driver_highest = name.in?("admin", "support") ? highest : Encryption::Level::None
+          result = client.get(File.join(Modules.base_route, "#{mod.id}/settings"), headers: headers)
+          result.status_code.should eq(200), "module settings as #{name}: #{result.status_code} #{result.body}"
+          result.body.should_not contain("\\u001b")
+          collated = Array(Model::Settings).from_json(result.body)
+          collated.size.should eq levels.size * 4
+          collated.each do |setting|
+            reader = setting.parent_id == driver.id ? driver_highest : highest
+            setting.settings_string.should eq(expected.call(setting.encryption_level, reader)), "#{setting.encryption_level} of #{setting.parent_id} as #{name}"
+          end
+        end
+
+        # a device module is reached through the systems that list it
+        device = Model::Generator.module(driver: Model::Generator.driver(role: Model::Driver::Role::Service).save!).save!
+        Model::Generator.settings(settings_string: plain.call(Encryption::Level::Support), encryption_level: Encryption::Level::Support, mod: device).save!
+        manager = Spec::Authentication.headers(sys_admin: false, support: false, groups: ["concierge"])
+        client.get(File.join(Modules.base_route, "#{device.id}/settings"), headers: manager).status_code.should eq 403
+        client.get(File.join(Settings.base_route, "?parent_id=#{device.id}"), headers: manager).status_code.should eq 403
+        system.modules = system.modules + [device.id.as(String)]
+        system.save!
+        result = client.get(File.join(Settings.base_route, "?parent_id=#{device.id}"), headers: manager)
+        result.status_code.should eq 200
+        Array(Model::Settings).from_json(result.body).map(&.settings_string).should eq [plain.call(Encryption::Level::Support)]
+        client.get(File.join(Modules.base_route, "#{device.id}/settings"), headers: manager).status_code.should eq 200
+      end
+
+      # A zone admin could read a Support record's ciphertext and store it in
+      # a None record, which decrypts for everyone with the shared key.
+      it "rejects ciphertext sent by a client" do
+        zone, settings = fixture.call
+        headers = Spec::Authentication.headers(sys_admin: false, support: false, groups: ["management"])
+        stolen = Model::Settings.find!(settings[Encryption::Level::Admin].id.as(String)).settings_string
+        stolen.should start_with("\e")
+
+        before = Model::Settings.where(parent_id: zone.id.as(String)).count
+        result = client.post(
+          Settings.base_route,
+          headers: headers,
+          body: {parent_id: zone.id, encryption_level: 0, settings_string: stolen}.to_json,
+        )
+        result.status_code.should eq 422
+        Model::Settings.where(parent_id: zone.id.as(String)).count.should eq before
+
+        none = settings[Encryption::Level::None]
+        {"patch", "put"}.each do |verb|
+          result = client.exec(
+            verb.upcase,
+            File.join(Settings.base_route, none.id.as(String)),
+            headers: headers,
+            body: {settings_string: stolen}.to_json,
+          )
+          result.status_code.should eq 422
+        end
+        Model::Settings.find!(none.id.as(String)).decrypt_for(Encryption::Level::Admin).should eq plain.call(Encryption::Level::None)
+
+        # admins are held to the same rule
+        result = client.patch(
+          File.join(Settings.base_route, none.id.as(String)),
+          headers: Spec::Authentication.headers,
+          body: {settings_string: stolen}.to_json,
+        )
+        result.status_code.should eq 422
+      end
+
+      it "lets zone admins and support group writers manage None and Support settings" do
+        authority = Model::Authority.find_by_domain("localhost").not_nil!
+        granted, granted_headers = Spec::Authentication.authentication(sys_admin: false, support: false)
+        group = Model::Generator.group(authority: authority, subsystems: ["support"]).save!
+        Model::Generator.group_user(user: granted, group: group, permissions: Model::Permissions::Manage).save!
+
+        [
+          Spec::Authentication.headers(sys_admin: false, support: false, groups: ["management"]),
+          granted_headers,
+        ].each_with_index do |headers, index|
+          zone = Model::Generator.zone
+          zone.parent_id = Spec::Authentication.org_zone.id
+          zone.save!
+          Model::Generator.group_zone(group: group, zone: zone, permissions: Model::Permissions::Manage).save! if index == 1
+
+          {Encryption::Level::None, Encryption::Level::Support}.each do |level|
+            result = client.post(
+              Settings.base_route,
+              headers: headers,
+              body: {parent_id: zone.id, encryption_level: level.value, settings_string: "door: open\n"}.to_json,
+            )
+            result.status_code.should eq(201), "create #{level}"
+            created = Model::Settings.from_trusted_json(result.body)
+            created.settings_string.should eq "door: open\n"
+            path = File.join(Settings.base_route, created.id.as(String))
+
+            result = client.patch(path, headers: headers, body: {settings_string: "door: closed\n"}.to_json)
+            result.status_code.should eq(200), "update #{level}"
+            Model::Settings.from_json(result.body).settings_string.should eq "door: closed\n"
+            stored = Model::Settings.find!(created.id.as(String))
+            stored.is_encrypted?.should be_true
+            stored.decrypt_for(Encryption::Level::Support).should eq "door: closed\n"
+
+            # sending the level it already has is not a change
+            result = client.put(path, headers: headers, body: {encryption_level: level.value, settings_string: "door: ajar\n"}.to_json)
+            result.status_code.should eq(200), "resend #{level}"
+            Model::Settings.from_json(result.body).settings_string.should eq "door: ajar\n"
+
+            client.delete(path, headers: headers).status_code.should eq(202), "destroy #{level}"
+          end
+        end
+      end
+
+      it "keeps Admin and NeverDisplay settings for admins" do
+        zone, settings = fixture.call
+        headers = Spec::Authentication.headers(sys_admin: false, support: false, groups: ["management"])
+
+        {Encryption::Level::Admin, Encryption::Level::NeverDisplay}.each do |level|
+          result = client.post(
+            Settings.base_route,
+            headers: headers,
+            body: {parent_id: zone.id, encryption_level: level.value, settings_string: "door: open\n"}.to_json,
+          )
+          result.status_code.should eq(403), "create #{level}"
+
+          path = File.join(Settings.base_route, settings[level].id.as(String))
+          client.patch(path, headers: headers, body: {settings_string: "door: open\n"}.to_json).status_code.should eq 403
+          client.delete(path, headers: headers).status_code.should eq 403
+        end
+      end
+
+      it "rejects a change of level on an existing setting" do
+        _zone, settings = fixture.call
+        callers = {
+          "admin"      => Spec::Authentication.headers,
+          "zone admin" => Spec::Authentication.headers(sys_admin: false, support: false, groups: ["management"]),
+        }
+
+        callers.each do |name, headers|
+          settings.each do |level, setting|
+            path = File.join(Settings.base_route, setting.id.as(String))
+            writable = name == "admin" || level <= Encryption::Level::Support
+
+            (levels - [level]).each do |other|
+              [
+                {encryption_level: other.value}.to_json,
+                {encryption_level: other.value, settings_string: "door: open\n"}.to_json,
+              ].each do |body|
+                {"PATCH", "PUT"}.each do |verb|
+                  result = client.exec(verb, path, headers: headers, body: body)
+                  # a record the caller cannot write is refused before its level is considered
+                  result.status_code.should eq(writable ? 400 : 403), "#{verb} #{level} to #{other} as #{name}"
+                  result.body.should contain("encryption_level cannot be changed") if writable
+                end
+              end
+            end
+
+            stored = Model::Settings.find!(setting.id.as(String))
+            stored.encryption_level.should eq level
+            stored.settings_string.should eq setting.settings_string
+          end
+        end
+      end
+
+      it "keeps zone managers and support users read only" do
+        zone, settings = fixture.call
+        [
+          Spec::Authentication.headers(sys_admin: false, support: false, groups: ["concierge"]),
+          Spec::Authentication.headers(sys_admin: false, support: true),
+        ].each do |headers|
+          result = client.post(
+            Settings.base_route,
+            headers: headers,
+            body: {parent_id: zone.id, encryption_level: 0, settings_string: "door: open\n"}.to_json,
+          )
+          result.status_code.should eq 403
+
+          {Encryption::Level::None, Encryption::Level::Support}.each do |level|
+            path = File.join(Settings.base_route, settings[level].id.as(String))
+            client.patch(path, headers: headers, body: {settings_string: "door: open\n"}.to_json).status_code.should eq 403
+            client.delete(path, headers: headers).status_code.should eq 403
+          end
+        end
+      end
+
+      it "keeps a setting the caller cannot read when its empty value is sent back" do
+        _zone, settings = fixture.call
+        hidden = settings[Encryption::Level::NeverDisplay]
+        path = File.join(Settings.base_route, hidden.id.as(String))
+
+        [%(""), %("  ")].each do |blank|
+          result = client.patch(path, headers: Spec::Authentication.headers, body: %({"settings_string": #{blank}}))
+          result.status_code.should eq 200
+          Model::Settings.from_json(result.body).settings_string.should eq ""
+          Model::Settings.find!(hidden.id.as(String)).settings_json.should eq %({"secret_never_display":"value-never_display"})
+        end
+
+        # a new value still replaces it, and an empty object clears it
+        result = client.patch(path, headers: Spec::Authentication.headers, body: {settings_string: "pin: 1234\n"}.to_json)
+        result.status_code.should eq 200
+        Model::Settings.from_json(result.body).settings_string.should eq ""
+        Model::Settings.find!(hidden.id.as(String)).settings_json.should eq %({"pin":1234})
+
+        result = client.patch(path, headers: Spec::Authentication.headers, body: {settings_string: "{}"}.to_json)
+        result.status_code.should eq 200
+        Model::Settings.find!(hidden.id.as(String)).keys.should be_empty
+
+        # a level the caller can read is cleared by an empty value as before
+        visible = settings[Encryption::Level::Support]
+        result = client.patch(
+          File.join(Settings.base_route, visible.id.as(String)),
+          headers: Spec::Authentication.headers,
+          body: {settings_string: ""}.to_json,
+        )
+        result.status_code.should eq 200
+        Model::Settings.find!(visible.id.as(String)).keys.should be_empty
       end
     end
 

@@ -299,6 +299,13 @@ module PlaceOS::Api
       Log.debug { error.inspect_with_backtrace }
     end
 
+    # 400 if the request asks for something that is never allowed
+    @[AC::Route::Exception(Error::BadRequest, status_code: HTTP::Status::BAD_REQUEST)]
+    def bad_request(error) : CommonError
+      Log.debug { error.message }
+      CommonError.new(error, false)
+    end
+
     # 404 if resource not present
     @[AC::Route::Exception(Error::NotFound, status_code: HTTP::Status::NOT_FOUND)]
     @[AC::Route::Exception(PgORM::Error::RecordNotFound, status_code: HTTP::Status::NOT_FOUND)]

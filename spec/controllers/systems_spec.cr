@@ -1394,6 +1394,20 @@ module PlaceOS::Api
 
     describe "scopes" do
       Spec.test_controller_scope(Systems)
+
+      it "requires the read scope for collated settings" do
+        parent = Model::Generator.control_system.save!
+        path = File.join(Systems.base_route, "#{parent.id}/settings")
+
+        _, unscoped = Spec::Authentication.authentication(scope: [PlaceOS::Model::UserJWT::Scope.new("zones", :read)])
+        client.get(path, headers: unscoped).status_code.should eq 403
+
+        _, write_only = Spec::Authentication.authentication(scope: [PlaceOS::Model::UserJWT::Scope.new("systems", :write)])
+        client.get(path, headers: write_only).status_code.should eq 403
+
+        _, scoped = Spec::Authentication.authentication(scope: [PlaceOS::Model::UserJWT::Scope.new("systems", :read)])
+        client.get(path, headers: scoped).status_code.should eq 200
+      end
       it "should not allow start" do
         _, scoped_headers = Spec::Authentication.authentication(scope: [PlaceOS::Model::UserJWT::Scope.new("systems", :read)])
 

@@ -519,6 +519,20 @@ module PlaceOS::Api
         describe "scopes" do
           Spec.test_controller_scope(Modules)
 
+          it "requires the read scope for collated settings" do
+            parent = Model::Generator.module.save!
+            path = File.join(Modules.base_route, "#{parent.id}/settings")
+
+            _, unscoped = Spec::Authentication.authentication(scope: [PlaceOS::Model::UserJWT::Scope.new("zones", :read)])
+            client.get(path, headers: unscoped).status_code.should eq 403
+
+            _, write_only = Spec::Authentication.authentication(scope: [PlaceOS::Model::UserJWT::Scope.new("modules", :write)])
+            client.get(path, headers: write_only).status_code.should eq 403
+
+            _, scoped = Spec::Authentication.authentication(scope: [PlaceOS::Model::UserJWT::Scope.new("modules", :read)])
+            client.get(path, headers: scoped).status_code.should eq 200
+          end
+
           it "checks scope on update" do
             _, scoped_headers = Spec::Authentication.authentication(scope: [PlaceOS::Model::UserJWT::Scope.new("modules", PlaceOS::Model::UserJWT::Scope::Access::Write)])
             driver = Model::Generator.driver(role: Model::Driver::Role::Service).save!
@@ -1067,7 +1081,7 @@ module PlaceOS::Api
         zone.destroy
       end
 
-      it "gates GET settings on the Update bit" do
+      it "gates GET settings on the Read bit, as the settings records themselves" do
         authority = Model::Authority.find_by_domain("localhost").not_nil!
         user, headers = Spec::Authentication.authentication(sys_admin: false, support: false)
 
@@ -1076,17 +1090,20 @@ module PlaceOS::Api
         settings = Model::Generator.settings(mod: mod, settings_string: %(value: 2\n)).save!
         path = File.join(Modules.base_route, mod.id.as(String), "settings")
 
+        # no grant on the module's zones
+        client.get(path: path, headers: headers).status_code.should eq 403
+
         group = Model::Generator.group(authority: authority, subsystems: ["support"]).save!
-        # Read alone is not enough — collated settings require Update
-        gu = Model::Generator.group_user(user: user, group: group, permissions: Model::Permissions::Read).save!
-        gz = Model::Generator.group_zone(group: group, zone: zone, permissions: Model::Permissions::Read).save!
+        # a bit other than Read is not enough
+        gu = Model::Generator.group_user(user: user, group: group, permissions: Model::Permissions::Operate).save!
+        gz = Model::Generator.group_zone(group: group, zone: zone, permissions: Model::Permissions::Operate).save!
 
         client.get(path: path, headers: headers).status_code.should eq 403
 
-        # Update on both sides => allowed
-        gu.permissions = Model::Permissions::Update.to_i
+        # Read on both sides => allowed
+        gu.permissions = Model::Permissions::Read.to_i
         gu.save!
-        gz.permissions = Model::Permissions::Update.to_i
+        gz.permissions = Model::Permissions::Read.to_i
         gz.save!
 
         result = client.get(path: path, headers: headers)

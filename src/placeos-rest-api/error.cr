@@ -20,6 +20,9 @@ module PlaceOS::Api
     class Forbidden < Error
     end
 
+    class BadRequest < Error
+    end
+
     class NotFound < Error
     end
 

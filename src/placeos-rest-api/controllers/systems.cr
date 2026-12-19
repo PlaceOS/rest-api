@@ -25,7 +25,7 @@ module PlaceOS::Api
     # Allow unscoped access to details of a single `ControlSystem`
     before_action :can_read_guest, only: [:show, :sys_zones, :camera]
 
-    before_action :can_read, only: [:index, :find_by_email]
+    before_action :can_read, only: [:index, :find_by_email, :settings]
     before_action :can_write, only: [:create, :update, :destroy, :add_module, :remove_module, :start, :stop]
 
     before_action :can_read_control, only: [:types, :functions, :state, :state_lookup]
@@ -99,8 +99,15 @@ module PlaceOS::Api
     before_action :check_admin, except: [
       :index, :show, :find_by_email, :control, :execute, :types,
       :destroy, :update, :create, :add_module, :remove_module,
-      :state, :state_lookup, :functions, :start, :stop, :camera,
+      :state, :state_lookup, :functions, :start, :stop, :camera, :settings,
     ]
+
+    # The same readers as the system's own settings records, each inherited
+    # setting is then judged against its own parent.
+    @[AC::Route::Filter(:before_action, only: [:settings])]
+    def check_settings_permissions
+      raise Error::Forbidden.new unless settings_viewable?(current_control_system.id.as(String))
+    end
 
     @[AC::Route::Filter(:before_action, only: [:destroy, :add_module, :remove_module])]
     def check_admin_permissions

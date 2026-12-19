@@ -299,31 +299,17 @@ module PlaceOS::Api
       end
     end
 
-    def settings_reader(parent_id : String) : ::PlaceOS::Model::User | ::PlaceOS::Model::UserJWT
-      return current_user unless Utils::Tenancy.enforce?
-      may_decrypt = if parent_id.starts_with?("driver-")
-                      accessible_tenancy.cluster?
-                    elsif parent_id.starts_with?("user-")
-                      may_manage_authority?(::PlaceOS::Model::User.find!(parent_id).authority_id)
-                    else
-                      tenancy_policy.permits?(selected_organisation_id, ::PlaceOS::Model::Permissions::Manage)
-                    end
-      return current_user if may_decrypt
-      token = user_token
-      ::PlaceOS::Model::UserJWT.new(
-        iss: token.iss, iat: token.iat, exp: token.exp, domain: token.domain, id: token.id, scope: token.scope,
-        user: ::PlaceOS::Model::UserJWT::Metadata.new(name: token.user.name, email: token.user.email, roles: token.user.roles),
-      )
-    end
-
-    def collated_settings_for(model : ::PlaceOS::Model::ControlSystem | ::PlaceOS::Model::Module)
-      hierarchy = model.settings_hierarchy.reverse!
-      hierarchy.each do |setting|
-        parent_id = setting.parent_id.as(String)
-        ensure_parent_reach!(parent_id, required: ::PlaceOS::Model::Permissions::Read)
-        setting.decrypt_for!(settings_reader(parent_id))
+    # Whether tenancy lets the caller read the encrypted settings of a parent.
+    # Reads delegated to another organisation only see unencrypted settings.
+    def settings_decryption_permitted?(parent_id : String) : Bool
+      return true unless Utils::Tenancy.enforce?
+      if parent_id.starts_with?("driver-")
+        accessible_tenancy.cluster?
+      elsif parent_id.starts_with?("user-")
+        may_manage_authority?(::PlaceOS::Model::User.find!(parent_id).authority_id)
+      else
+        tenancy_policy.permits?(selected_organisation_id, ::PlaceOS::Model::Permissions::Manage)
       end
-      hierarchy
     end
 
     # Capture destinations and enforcement before a background publication.

@@ -28,6 +28,9 @@ module PlaceOS::Api
       response = client.get("#{Settings.base_route}#{setting.id}#{suffix}", headers: headers)
       {200, 403}.includes?(response.status_code).should be_true
       response.body.should_not contain(secret)
+      # what a delegate may not read is emptied, the stored ciphertext is not returned
+      response.body.should_not contain("\\u001b")
+      JSON.parse(response.body)["settings_string"].as_s.should eq("") if response.status_code == 200
       client.patch("#{Settings.base_route}#{setting.id}#{suffix}", headers: headers, body: "{}").status_code.should eq 403
 
       grant.permission_flags |= Model::Permissions::Manage

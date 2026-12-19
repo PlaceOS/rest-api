@@ -21,7 +21,7 @@ module PlaceOS::Api
     ###############################################################################################
 
     generate_scope_check "control"
-    before_action :can_read, only: [:index, :show]
+    before_action :can_read, only: [:index, :show, :settings]
     before_action :can_read_control, only: [:state, :state_lookup, :state_value]
     before_action :can_write, only: [:create, :update, :destroy, :remove, :start, :stop]
     before_action :can_write_control, only: [:execute, :ping, :load]
@@ -33,7 +33,7 @@ module PlaceOS::Api
     # Everything absent from the check_admin list above is gated by a
     # support-subsystem permission on the module's zones instead:
     # show/state/state_lookup/state_value → Read, start/stop/ping/execute/load → Operate,
-    # settings → Update, logs → Operate and Read, create/update/destroy → the verb's bit.
+    # settings → Read, logs → Operate and Read, create/update/destroy → the verb's bit.
     before_action :check_support, only: [:show_error]
 
     ###############################################################################################
@@ -90,9 +90,6 @@ module PlaceOS::Api
       ensure_support_access!(zones_for_module(current_module), ::PlaceOS::Model::Permissions::Operate)
     end
 
-    # Viewing collated settings exposes configuration, so it requires write
-    # level access (Update) rather than Read; encrypted values are still
-    # masked for non-support roles by `decrypt_for!`.
     # Debug output can include device traffic and credentials, see
     # `GroupPermissions#module_debug_access?`
     @[AC::Route::Filter(:before_action, only: [:logs])]
@@ -105,9 +102,12 @@ module PlaceOS::Api
       raise Error::Forbidden.new unless allowed
     end
 
+    # The same readers as the module's own settings records; levels the
+    # caller may not read are returned empty, each inherited setting judged
+    # against its own parent, see `GroupPermissions#settings_visible_level`.
     @[AC::Route::Filter(:before_action, only: [:settings])]
     def check_settings_permissions
-      ensure_support_access!(zones_for_module(current_module), ::PlaceOS::Model::Permissions::Update)
+      raise Error::Forbidden.new unless settings_viewable?(current_module.id.as(String))
     end
 
     @[AC::Route::Filter(:before_action, only: [:index])]

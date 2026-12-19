@@ -423,6 +423,68 @@ module PlaceOS::Api
       raise Error::Forbidden.new
     end
 
+    # Settings
+    ###########################################################################
+
+    # The legacy org_zone path for the owner of a settings record: the zone,
+    # the system's zones, or the zones of every system a module is in (as
+    # `Modules#can_modify?`), checked against the org zone ACL. Drivers and anything else have no zones, so are denied.
+    def settings_legacy_access?(parent_id : String, admin_required : Bool = false) : Bool
+      case parent_id
+      when .starts_with?(::PlaceOS::Model::Zone.table_name)
+        zone = ::PlaceOS::Model::Zone.find?(parent_id)
+        !!zone && zone_legacy_access?(zone, admin_required)
+      when .starts_with?(::PlaceOS::Model::ControlSystem.table_name)
+        system = ::PlaceOS::Model::ControlSystem.find?(parent_id)
+        !!system && has_legacy_access?(system.zones, admin_required)
+      when .starts_with?(::PlaceOS::Model::Module.table_name)
+        has_legacy_access?(module_zones(parent_id), admin_required)
+      else
+        false
+      end
+    end
+
+    # Who may read the settings of a parent: support and admin users, the
+    # support subsystem with Read on the parent's zones, and the managers and
+    # admins of those zones.
+    def settings_viewable?(parent_id : String) : Bool
+      return true if user_support?
+      return true if support_subsystem_grants?(support_zones_for_parent(parent_id), ::PlaceOS::Model::Permissions::Read)
+      settings_legacy_access?(parent_id, admin_required: false)
+    end
+
+    # The highest encryption level the caller may read on a parent. Everyone
+    # who may read its settings sees None and Support, which share a key.
+    # Admin is for admins and NeverDisplay is never read back.
+    def settings_visible_level(parent_id : String) : ::PlaceOS::Encryption::Level
+      cache = (@settings_visible_levels ||= {} of String => ::PlaceOS::Encryption::Level)
+      cache[parent_id] ||= if !settings_decryption_permitted?(parent_id)
+                             ::PlaceOS::Encryption::Level::None
+                           elsif user_admin?
+                             ::PlaceOS::Encryption::Level::Admin
+                           elsif settings_viewable?(parent_id)
+                             ::PlaceOS::Encryption::Level::Support
+                           else
+                             ::PlaceOS::Encryption::Level::None
+                           end
+    end
+
+    # Prepare a settings record for a response. What the caller may read is
+    # decrypted, anything else is emptied: stored ciphertext is never returned.
+    def reveal_settings(setting : ::PlaceOS::Model::Settings) : ::PlaceOS::Model::Settings
+      setting.decrypt_for!(settings_visible_level(setting.parent_id.as(String)))
+    end
+
+    # The settings a system or module inherits, each judged against its own parent
+    def collated_settings_for(model : ::PlaceOS::Model::ControlSystem | ::PlaceOS::Model::Module) : Array(::PlaceOS::Model::Settings)
+      hierarchy = model.settings_hierarchy.reverse!
+      hierarchy.each do |setting|
+        ensure_parent_reach!(setting.parent_id.as(String), required: ::PlaceOS::Model::Permissions::Read)
+        reveal_settings(setting)
+      end
+      hierarchy
+    end
+
     # Resolve a legacy prefixed parent id to the zone ids it implies:
     #   zone-… -> the zone itself
     #   sys-…  -> the control system's zones
