@@ -164,6 +164,7 @@
 
 ### Fix
 
+- **settings**: never return ciphertext, align settings access
 - **authentications**: stop returning strategy credentials
 - **signage**: scope video wall sync zones to the system organisation
 - **build_monitor**: require support access to monitor driver builds
