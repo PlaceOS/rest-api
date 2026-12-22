@@ -7,7 +7,7 @@ shards:
 
   action-controller:
     git: https://github.com/spider-gazelle/action-controller.git
-    version: 9.6.1
+    version: 9.6.2
 
   active-model:
     git: https://github.com/spider-gazelle/active-model.git
@@ -15,7 +15,7 @@ shards:
 
   ameba:
     git: https://github.com/crystal-ameba/ameba.git
-    version: 1.7.0
+    version: 1.7.1
 
   awscr-s3:
     git: https://github.com/taylorfinnell/awscr-s3.git
@@ -39,7 +39,7 @@ shards:
 
   connect-proxy:
     git: https://github.com/spider-gazelle/connect-proxy.git
-    version: 2.0.6
+    version: 2.1.0
 
   crc16:
     git: https://github.com/maiha/crc16.cr.git
@@ -146,8 +146,8 @@ shards:
     version: 0.2.0+git.commit.1b4440f16113285b2d6836b84fbd2e222f024fc7
 
   lucky_router:
-    git: https://github.com/luckyframework/lucky_router.git
-    version: 0.6.3+git.commit.71e6f9227fcad323eee97c85c0dd469db1350254
+    git: https://github.com/stakach/lucky_router.git
+    version: 0.6.3+git.commit.e9509ad719860ac16d1d7f66e10517183c12cb7d
 
   murmur3:
     git: https://github.com/aca-labs/murmur3.git
@@ -199,7 +199,7 @@ shards:
 
   placeos-core:
     git: https://github.com/placeos/core.git
-    version: 4.21.0+git.commit.940946e1ca3d6e03ad32d544489976da6280987c
+    version: 4.21.0+git.commit.4e6adf5ff8d175a001277c02d34e83baa15250d9
 
   placeos-core-client: # Overridden
     git: https://github.com/placeos/core-client.git
@@ -211,7 +211,7 @@ shards:
 
   placeos-frontend-loader:
     git: https://github.com/placeos/frontend-loader.git
-    version: 2.7.1+git.commit.13db43325c10239e133977d6a654682b9c96b75c
+    version: 2.7.1+git.commit.773f489b5e57e67bbf2e0194622e94fa009e63e8
 
   placeos-log-backend:
     git: https://github.com/place-labs/log-backend.git
