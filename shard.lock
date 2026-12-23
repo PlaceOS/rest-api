@@ -7,7 +7,7 @@ shards:
 
   action-controller:
     git: https://github.com/spider-gazelle/action-controller.git
-    version: 9.6.2
+    version: 9.6.3
 
   active-model:
     git: https://github.com/spider-gazelle/active-model.git
@@ -146,8 +146,8 @@ shards:
     version: 0.2.0+git.commit.1b4440f16113285b2d6836b84fbd2e222f024fc7
 
   lucky_router:
-    git: https://github.com/stakach/lucky_router.git
-    version: 0.6.3+git.commit.e9509ad719860ac16d1d7f66e10517183c12cb7d
+    git: https://github.com/luckyframework/lucky_router.git
+    version: 0.6.3+git.commit.bdb077846836cb7e5b60608f8917e02794e06f0a
 
   murmur3:
     git: https://github.com/aca-labs/murmur3.git
@@ -199,7 +199,7 @@ shards:
 
   placeos-core:
     git: https://github.com/placeos/core.git
-    version: 4.21.0+git.commit.4e6adf5ff8d175a001277c02d34e83baa15250d9
+    version: 4.21.0+git.commit.7d95a380df3451397a86d945370f804bc67dbc07
 
   placeos-core-client: # Overridden
     git: https://github.com/placeos/core-client.git
@@ -211,7 +211,7 @@ shards:
 
   placeos-frontend-loader:
     git: https://github.com/placeos/frontend-loader.git
-    version: 2.7.1+git.commit.773f489b5e57e67bbf2e0194622e94fa009e63e8
+    version: 2.7.1+git.commit.0124243ec002f234dbf67af38a93d7f70a5315cc
 
   placeos-log-backend:
     git: https://github.com/place-labs/log-backend.git
